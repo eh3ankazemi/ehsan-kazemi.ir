@@ -1,11 +1,8 @@
 import { readFile } from "fs/promises"
 import path from "path"
-import type { MDXComponents } from "mdx/types"
-import type { Metadata } from "next"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import { compileMDX } from "next-mdx-remote/rsc"
-import type { ReactElement } from "react"
 import { FaBookOpen, FaRegCalendarAlt } from "react-icons/fa"
 import rehypeHighlight from "rehype-highlight"
 import rehypeSlug from "rehype-slug"
@@ -26,6 +23,9 @@ import { getReadingTime } from "@/lib/utils"
 import en from "@/messages/en.json"
 import fa from "@/messages/fa.json"
 import { UrlCheckerProvider } from "@/providers/UrlCheckerProvider"
+import type { MDXComponents } from "mdx/types"
+import type { Metadata } from "next"
+import type { ReactElement } from "react"
 import type { BlogPosting, WithContext } from "schema-dts"
 
 const BLOG_DIR = path.join(process.cwd(), "src", "data", "blog")
@@ -200,8 +200,7 @@ export default async function BlogPostPage(props: { params: pageParams }) {
     "short"
   )}`
 
-  const metaChip =
-    "flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 dark:bg-gray-800"
+  const metaChip = "flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 dark:bg-gray-800"
 
   return (
     <>

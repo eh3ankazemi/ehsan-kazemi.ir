@@ -1,13 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import type { ComponentType } from "react"
 import { FaBook, FaClock, FaGithub, FaUsers, FaUserTie } from "react-icons/fa"
 
 import { useTranslation } from "@/hooks/useTranslation"
-import type { ProjectFrontmatter } from "@/lib/schemas"
 import { cn } from "@/lib/utils"
+import type { ProjectFrontmatter } from "@/lib/schemas"
 import type { LocalizedDuration } from "@/lib/utils"
+import type { ComponentType } from "react"
 
 const chipClass = cn(
   "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm",
