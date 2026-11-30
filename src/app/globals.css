@@ -4,15 +4,35 @@
 
 /* ─── Accent color themes ──────────────────────────────────────────────────
    Set the [data-theme] attribute on <html> (via siteMetadata.theme) to pick
-   one of the available themes. The default (blue) is defined on :root so it
+   one of the available themes. The default (amber) is defined on :root so it
    works even when no data-theme attribute is present.
+
+   Every theme now exposes the full 50 → 700 scale. Several components
+   (e.g. ViewAllHeader) use accent-50/100/200/300, which previously did not
+   exist and silently rendered without any color.
    ─────────────────────────────────────────────────────────────────────── */
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
 
+  /* Neutral tokens (used by shadcn-style components: Button, Tooltip, …) */
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --destructive: #dc2626;
+
+  /* Scrollbar */
+  --scrollbar-track: #f1f5f9;
+
   /* Default theme: amber */
+  --accent-50: #fffbeb;
+  --accent-100: #fef3c7;
+  --accent-200: #fde68a;
+  --accent-300: #fcd34d;
   --accent-400: #fbbf24;
   --accent-500: #f59e0b;
   --accent-600: #d97706;
@@ -22,9 +42,23 @@
 .dark {
   --background: #171717;
   --foreground: #ffffff;
+
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --border: #1e293b;
+  --input: #334155;
+  --destructive: #f87171;
+
+  --scrollbar-track: #0f172a;
 }
 
 [data-theme="blue"] {
+  --accent-50: #eff6ff;
+  --accent-100: #dbeafe;
+  --accent-200: #bfdbfe;
+  --accent-300: #93c5fd;
   --accent-400: #60a5fa;
   --accent-500: #3b82f6;
   --accent-600: #2563eb;
@@ -32,6 +66,10 @@
 }
 
 [data-theme="purple"] {
+  --accent-50: #faf5ff;
+  --accent-100: #f3e8ff;
+  --accent-200: #e9d5ff;
+  --accent-300: #d8b4fe;
   --accent-400: #c084fc;
   --accent-500: #a855f7;
   --accent-600: #9333ea;
@@ -39,6 +77,10 @@
 }
 
 [data-theme="green"] {
+  --accent-50: #f0fdf4;
+  --accent-100: #dcfce7;
+  --accent-200: #bbf7d0;
+  --accent-300: #86efac;
   --accent-400: #4ade80;
   --accent-500: #22c55e;
   --accent-600: #16a34a;
@@ -46,6 +88,10 @@
 }
 
 [data-theme="orange"] {
+  --accent-50: #fff7ed;
+  --accent-100: #ffedd5;
+  --accent-200: #fed7aa;
+  --accent-300: #fdba74;
   --accent-400: #fb923c;
   --accent-500: #f97316;
   --accent-600: #ea580c;
@@ -53,6 +99,10 @@
 }
 
 [data-theme="rose"] {
+  --accent-50: #fff1f2;
+  --accent-100: #ffe4e6;
+  --accent-200: #fecdd3;
+  --accent-300: #fda4af;
   --accent-400: #fb7185;
   --accent-500: #f43f5e;
   --accent-600: #e11d48;
@@ -60,6 +110,10 @@
 }
 
 [data-theme="teal"] {
+  --accent-50: #f0fdfa;
+  --accent-100: #ccfbf1;
+  --accent-200: #99f6e4;
+  --accent-300: #5eead4;
   --accent-400: #2dd4bf;
   --accent-500: #14b8a6;
   --accent-600: #0d9488;
@@ -67,6 +121,10 @@
 }
 
 [data-theme="indigo"] {
+  --accent-50: #eef2ff;
+  --accent-100: #e0e7ff;
+  --accent-200: #c7d2fe;
+  --accent-300: #a5b4fc;
   --accent-400: #818cf8;
   --accent-500: #6366f1;
   --accent-600: #4f46e5;
@@ -74,6 +132,10 @@
 }
 
 [data-theme="amber"] {
+  --accent-50: #fffbeb;
+  --accent-100: #fef3c7;
+  --accent-200: #fde68a;
+  --accent-300: #fcd34d;
   --accent-400: #fbbf24;
   --accent-500: #f59e0b;
   --accent-600: #d97706;
@@ -81,6 +143,10 @@
 }
 
 [data-theme="cyan"] {
+  --accent-50: #ecfeff;
+  --accent-100: #cffafe;
+  --accent-200: #a5f3fc;
+  --accent-300: #67e8f9;
   --accent-400: #22d3ee;
   --accent-500: #06b6d4;
   --accent-600: #0891b2;
@@ -88,21 +154,65 @@
 }
 
 [data-theme="violet"] {
+  --accent-50: #f5f3ff;
+  --accent-100: #ede9fe;
+  --accent-200: #ddd6fe;
+  --accent-300: #c4b5fd;
   --accent-400: #a78bfa;
   --accent-500: #8b5cf6;
   --accent-600: #7c3aed;
   --accent-700: #6d28d9;
 }
 
-/* Expose accent variables as Tailwind utility colors (text-accent-*, etc.) */
+/* Expose variables as Tailwind utility colors (text-accent-*, bg-primary, …) */
 @theme inline {
+  --color-accent-50: var(--accent-50);
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
   --color-accent-400: var(--accent-400);
   --color-accent-500: var(--accent-500);
   --color-accent-600: var(--accent-600);
   --color-accent-700: var(--accent-700);
+
+  /* shadcn-style semantic tokens – previously undefined, which left
+     Button / Tooltip without any background or text color. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--accent-600);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: color-mix(in oklab, var(--accent-500) 14%, transparent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--accent-500);
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  /* Tailwind v4 defaults borders to currentColor; restore a soft neutral. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
 
 /* View transition: disable default crossfade so the circle reveal animation takes over */
 ::view-transition-old(root),
@@ -112,17 +222,32 @@
 }
 
 body {
-  background:
-    radial-gradient(circle at top, rgba(59, 130, 246, 0.08), transparent 25%),
-    linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%);
+  background-color: #f8fafc;
+  background-image:
+    radial-gradient(
+      60rem 32rem at 50% -8%,
+      color-mix(in oklab, var(--accent-500) 14%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, #f8fafc 0%, #eef2f9 100%);
+  background-repeat: no-repeat;
   color: var(--foreground);
   font-family: var(--font-gabarito), sans-serif;
 }
 
 html.dark body {
-  background:
-    radial-gradient(circle at top, rgba(59, 130, 246, 0.14), transparent 28%),
-    radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.12), transparent 25%), #020817;
+  background-color: #020817;
+  background-image:
+    radial-gradient(
+      60rem 32rem at 50% -8%,
+      color-mix(in oklab, var(--accent-500) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 28rem at 0% 100%,
+      color-mix(in oklab, var(--accent-400) 10%, transparent),
+      transparent 70%
+    );
 }
 
 html[lang="fa"] body {
@@ -130,70 +255,53 @@ html[lang="fa"] body {
 }
 
 ::selection {
-  background: rgba(96, 165, 250, 0.35);
+  background: color-mix(in oklab, var(--accent-400) 35%, transparent);
   color: inherit;
 }
 
-/* scrollbar */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
 
-/* Width */
+/* ─── Scrollbar ──────────────────────────────────────────────────────────
+   Driven by --scrollbar-track so light / dark need no duplicated rules.
+   (Before, the light theme briefly flashed a dark track.)
+   ─────────────────────────────────────────────────────────────────────── */
+
+html {
+  scrollbar-width: thin; /* auto | thin | none */
+  scrollbar-color: var(--accent-500) var(--scrollbar-track);
+  overflow-y: scroll;
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-/* Track */
 ::-webkit-scrollbar-track {
-  background: #111827;
+  background: var(--scrollbar-track);
   border-radius: 9999px;
 }
 
-/* Thumb */
 ::-webkit-scrollbar-thumb {
   background: var(--accent-500);
   border-radius: 9999px;
-  border: 2px solid #111827;
+  border: 2px solid var(--scrollbar-track);
 }
 
-/* Hover */
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-600);
 }
 
-html {
-  scrollbar-width: thin; /* auto | thin | none */
-  scrollbar-color: var(--accent-500) #111827;
-  overflow-y: scroll;
-}
-html.light {
-  scrollbar-color: var(--accent-500) #f3f4f6;
-}
-
-html.dark {
-  scrollbar-color: var(--accent-500) #111827;
-}
-
-html.light ::-webkit-scrollbar-track {
-  background: #f3f4f6;
-}
-
-html.dark ::-webkit-scrollbar-track {
-  background: #111827;
-}
-
-html.light ::-webkit-scrollbar-thumb,
-html.dark ::-webkit-scrollbar-thumb {
-  background: var(--accent-500);
-  border-radius: 9999px;
-}
-
-/* Custom scrollbar */
+/* Custom scrollbar (opt-in via .custom-scrollbar) */
 .custom-scrollbar {
   overflow: auto;
   scrollbar-color: hsl(215 15% 80%) transparent;
 }
 
-/* Webkit browsers (Chrome, Safari, Edge) */
 .custom-scrollbar::-webkit-scrollbar {
   width: 12px;
   height: 12px;
@@ -216,17 +324,73 @@ html.dark ::-webkit-scrollbar-thumb {
   background-clip: padding-box;
 }
 
-/* Dark mode support */
 .dark .custom-scrollbar {
-  scrollbar-color: hsl(215 27.9% 10.9%) transparent;
+  scrollbar-color: hsl(215 20% 25%) transparent;
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: hsl(215 27.9% 10.9%);
+  background: hsl(215 20% 25%);
+  background-clip: padding-box;
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: hsl(215 20% 25%);
+  background: hsl(215 20% 35%);
+  background-clip: padding-box;
+}
+
+/* ─── Tooltip animation ──────────────────────────────────────────────────
+   Replaces the tw-animate-css classes (animate-in, fade-in-0, …) which were
+   not installed. Radix sets data-state / data-side on the content element.
+   ─────────────────────────────────────────────────────────────────────── */
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--tt-x, 0), var(--tt-y, 0)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes tooltip-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+[data-slot="tooltip-content"][data-side="top"] {
+  --tt-y: 4px;
+}
+[data-slot="tooltip-content"][data-side="bottom"] {
+  --tt-y: -4px;
+}
+[data-slot="tooltip-content"][data-side="left"] {
+  --tt-x: 4px;
+}
+[data-slot="tooltip-content"][data-side="right"] {
+  --tt-x: -4px;
+}
+
+[data-slot="tooltip-content"][data-state="delayed-open"],
+[data-slot="tooltip-content"][data-state="instant-open"] {
+  animation: tooltip-in 150ms ease-out;
+}
+
+[data-slot="tooltip-content"][data-state="closed"] {
+  animation: tooltip-out 100ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tooltip-content"] {
+    animation: none !important;
+  }
 }
 
 /* ─── Print stylesheet ──────────────────────────────────────────────────────

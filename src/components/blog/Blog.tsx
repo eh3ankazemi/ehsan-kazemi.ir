@@ -28,10 +28,9 @@ export default function Blogs({ posts, baseUrl }: { posts: BlogPostProps[]; base
   const pageParam = searchParams.get("page")
 
   const currentPage = Number(pageParam) || 1
-
   const sortOrder: "asc" | "desc" = sortParam === "asc" ? "asc" : "desc"
 
-  // Selected tags
+  // Selected tags (applied, from the URL)
   const selectedTags = useMemo(() => {
     if (!tagsParam) return []
 
@@ -41,34 +40,31 @@ export default function Blogs({ posts, baseUrl }: { posts: BlogPostProps[]; base
       .filter(Boolean)
   }, [tagsParam])
 
-  // Draft tags
+  // Draft tags (chosen in the dropdown, not applied yet)
   const [tagDrafts, setTagDrafts] = useState(selectedTags)
 
   useEffect(() => {
     setTagDrafts(selectedTags)
   }, [selectedTags])
 
-  // Filter + sort
-  const filteredPosts = useMemo(() => {
-    return sortBlogPosts(filterBlogPosts(posts, selectedTags), sortOrder)
-  }, [posts, selectedTags, sortOrder])
+  // Posts in the current language only
+  const languagePosts = useMemo(() => posts.filter(post => post.fa === t.isRTL), [posts, t.isRTL])
+
+  // Filter + sort (language filter first so counts and pagination stay consistent)
+  const postsForLanguage = useMemo(
+    () => sortBlogPosts(filterBlogPosts(languagePosts, selectedTags), sortOrder),
+    [languagePosts, selectedTags, sortOrder]
+  )
 
   // Pagination
-  const postsForLanguage = useMemo(
-    () => filteredPosts.filter(post => post.fa === t.isRTL),
-    [filteredPosts, t.isRTL]
-  )
   const { items: paginatedPosts, totalPages } = useMemo(
     () => paginateItems(postsForLanguage, currentPage, POSTS_PAGE_SIZE),
     [currentPage, postsForLanguage]
   )
+
   const tagOptions = useMemo(
-    () =>
-      getFilterOptions(
-        posts.filter(post => post.fa === t.isRTL),
-        post => post.tags
-      ),
-    [posts, t.isRTL]
+    () => getFilterOptions(languagePosts, post => post.tags),
+    [languagePosts]
   )
 
   // Invalid page
@@ -76,75 +72,56 @@ export default function Blogs({ posts, baseUrl }: { posts: BlogPostProps[]; base
     return <BlogNotFound />
   }
 
-  const handleToggleTag = (tag: string) => {
-    setTagDrafts(prev => (prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]))
-  }
-
-  const handleApplyFilters = () => {
+  /** Updates the URL query. Any filter/sort change resets pagination. */
+  const updateQuery = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString())
 
-    if (tagDrafts.length) {
-      params.set("tags", tagDrafts.join(","))
-    } else {
-      params.delete("tags")
-    }
-
+    mutate(params)
     params.delete("page")
 
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
+    const query = params.toString()
+
+    router.replace(query ? `${baseUrl}?${query}` : baseUrl, { scroll: false })
+  }
+
+  const applyTags = (tags: string[]) => {
+    updateQuery(params => {
+      if (tags.length) {
+        params.set("tags", tags.join(","))
+      } else {
+        params.delete("tags")
+      }
     })
   }
+
+  const handleToggleTag = (tag: string) => {
+    setTagDrafts(prev => (prev.includes(tag) ? prev.filter(item => item !== tag) : [...prev, tag]))
+  }
+
+  const handleApplyFilters = () => applyTags(tagDrafts)
 
   const handleClearFilters = () => {
     setTagDrafts([])
-
-    const params = new URLSearchParams(searchParams.toString())
-
-    params.delete("tags")
-    params.delete("page")
-
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
-    })
-  }
-
-  const handleSortChange = (order: "asc" | "desc" | "newest" | "oldest") => {
-    const value = order === "asc" ? "asc" : "desc"
-
-    const params = new URLSearchParams(searchParams.toString())
-
-    params.set("sort", value)
-    params.delete("page")
-
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
-    })
+    applyTags([])
   }
 
   const handleRemoveTag = (tag: string) => {
     const updated = selectedTags.filter(selectedTag => selectedTag !== tag)
 
     setTagDrafts(updated)
+    applyTags(updated)
+  }
 
-    const params = new URLSearchParams(searchParams.toString())
+  const handleSortChange = (order: "asc" | "desc" | "newest" | "oldest") => {
+    const value = order === "asc" ? "asc" : "desc"
 
-    if (updated.length) {
-      params.set("tags", updated.join(","))
-    } else {
-      params.delete("tags")
-    }
-
-    params.delete("page")
-
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
-    })
+    updateQuery(params => params.set("sort", value))
   }
 
   return (
     <section className="mx-auto max-w-4xl px-4">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      {/* Toolbar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-5 dark:border-gray-800">
         <Suspense fallback={null}>
           <FilterDropdown
             items={tagOptions}
@@ -162,14 +139,8 @@ export default function Blogs({ posts, baseUrl }: { posts: BlogPostProps[]; base
             sortOrder={sortOrder}
             onChange={handleSortChange}
             options={[
-              {
-                label: t.filter.newest,
-                value: "desc",
-              },
-              {
-                label: t.filter.oldest,
-                value: "asc",
-              },
+              { label: t.filter.newest, value: "desc" },
+              { label: t.filter.oldest, value: "asc" },
             ]}
           />
         </Suspense>

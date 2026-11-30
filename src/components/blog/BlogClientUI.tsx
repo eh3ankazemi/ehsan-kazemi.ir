@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion"
-import { FaFrown } from "react-icons/fa"
+import { FaSearch } from "react-icons/fa"
 
 import BlogPost from "@/components/blog/BlogPost"
 import { useTranslation } from "@/hooks/useTranslation"
@@ -19,7 +19,7 @@ export default function BlogClientUI({
       {filteredPosts.length > 0 ? (
         <motion.div
           key="posts"
-          className="grid gap-6"
+          className="grid gap-5"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -32,17 +32,21 @@ export default function BlogClientUI({
       ) : (
         <motion.div
           key="no-results"
-          className="mt-12 flex flex-col items-center px-4 text-center text-gray-600 dark:text-gray-300"
+          className="mx-auto mt-10 flex max-w-xl flex-col items-center rounded-2xl border border-dashed border-gray-300 px-6 py-12 text-center dark:border-gray-700"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: 0.3, ease: "easeOut" }}
         >
-          <FaFrown className="mb-3 text-4xl text-gray-400 dark:text-gray-500 md:text-5xl" />
+          <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-500/10 text-accent-600 dark:text-accent-400">
+            <FaSearch className="h-5 w-5" aria-hidden />
+          </span>
 
-          <p className="text-lg font-semibold md:text-xl lg:text-2xl">{t.filter.noBlogTitle}</p>
+          <p className="text-lg font-bold text-gray-900 dark:text-white md:text-xl">
+            {t.filter.noBlogTitle}
+          </p>
 
-          <p className="mt-2 max-w-2xl text-sm md:text-base lg:text-lg">
+          <p className="mt-2 text-sm leading-7 text-gray-600 dark:text-gray-400 md:text-base">
             {t.filter.noBlogDescription}
           </p>
         </motion.div>

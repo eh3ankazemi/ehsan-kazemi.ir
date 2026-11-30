@@ -10,32 +10,35 @@ import { AccentThemeProvider } from "@/providers/AccentThemeProvider"
 import ClientProviders from "@/providers/ClientProviders"
 import { LanguageProvider } from "@/providers/LanguageProvider"
 import { PageHeaderProvider } from "@/providers/PageHeaderProvider"
+import type { Viewport } from "next"
 
 /**
- * Import and configure the Gabarito font from Google Fonts.
- * We only use this font in the application (for headings and body text).
+ * Fonts. `display: "swap"` shows fallback text immediately instead of
+ * hiding it while the font file downloads.
  */
 const gabarito = Gabarito({
   subsets: ["latin"],
   variable: "--font-gabarito",
+  display: "swap",
 })
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic"],
   variable: "--font-vazirmatn",
+  display: "swap",
 })
 
 /**
  * Viewport configuration for optimal mobile experience.
+ * The theme colors match the page background so the mobile browser chrome blends in.
  */
-export const viewport = {
+export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  userScalable: true,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#020817" },
   ],
 }
 
@@ -56,7 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fa" dir="rtl" data-theme={siteMetadata.theme} suppressHydrationWarning>
       <body
-        className={`antialiased flex flex-col min-h-screen transition-colors overscroll-none ${gabarito.variable} ${vazirmatn.variable}`}
+        className={`antialiased flex flex-col min-h-dvh transition-colors overscroll-none ${gabarito.variable} ${vazirmatn.variable}`}
         suppressHydrationWarning
       >
         <ThemeProvider attribute="class" defaultTheme="system">
@@ -64,9 +67,25 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <LanguageProvider>
               <ClientProviders>
                 <PageHeaderProvider>
-                  <div
+                  {/* Keyboard users can jump straight past the header */}
+                  <a
+                    href="#main-content"
                     className={cn(
-                      "fixed inset-0 -z-10",
+                      "sr-only print:hidden",
+                      "focus:not-sr-only focus:fixed focus:inset-s-4 focus:top-4 focus:z-100",
+                      "focus:rounded-lg focus:bg-accent-600 focus:px-4 focus:py-2",
+                      "focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg",
+                      "focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2"
+                    )}
+                  >
+                    پرش به محتوا · Skip to content
+                  </a>
+
+                  {/* Decorative dot-grid background */}
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none fixed inset-0 -z-10",
                       "bg-[radial-gradient(circle,#d1d5db_1px,transparent_1px)]",
                       "dark:bg-[radial-gradient(circle,#3f3f46_1px,transparent_1px)]",
                       "bg-size-[30px_30px]",
@@ -74,7 +93,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     )}
                   />
                   <Header />
-                  <main className="grow container mx-auto px-4 py-6">{children}</main>
+                  <main
+                    id="main-content"
+                    tabIndex={-1}
+                    className="grow container mx-auto px-4 py-6 outline-none sm:px-6"
+                  >
+                    {children}
+                  </main>
                   <Footer />
                 </PageHeaderProvider>
               </ClientProviders>

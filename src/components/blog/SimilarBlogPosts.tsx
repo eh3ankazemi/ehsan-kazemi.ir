@@ -1,68 +1,73 @@
+"use client"
+
 import BlogPost from "@/components/blog/BlogPost"
-import { BlogPostProps } from "@/lib/types"
+import { useTranslation } from "@/hooks/useTranslation"
+import type { BlogPostProps } from "@/lib/types"
 
 /**
  * @description Props for the SimilarBlogPosts component.
  */
 interface SimilarBlogPostsProps {
   allPosts: BlogPostProps[]
+  /** Slug of the post currently being read (prop name kept for backwards compatibility). */
   currentPostPlug: string
   maxPosts?: number
-  heading?: string
 }
 
 /**
- * Computes a similarity score between two posts based on shared tags.
- * More shared tags = higher score.
+ * Jaccard similarity between two posts based on shared tags:
+ * |A ∩ B| / |A ∪ B|. More shared tags = higher score.
  */
 function computeTagSimilarity(postA: BlogPostProps, postB: BlogPostProps): number {
   const tagsA = new Set(postA.tags || [])
   const tagsB = new Set(postB.tags || [])
 
-  const sharedTags = [...tagsA].filter(tag => tagsB.has(tag))
-  const totalTags = new Set([...tagsA, ...tagsB])
+  const sharedCount = [...tagsA].filter(tag => tagsB.has(tag)).length
+  const totalCount = new Set([...tagsA, ...tagsB]).size
 
-  if (totalTags.size === 0) return 0
-
-  // compute Jaccard similarity: |A ∩ B| / |A ∪ B|
-  return sharedTags.length / totalTags.size
+  return totalCount === 0 ? 0 : sharedCount / totalCount
 }
 
 export default function SimilarBlogPosts({
   allPosts,
   currentPostPlug,
   maxPosts = 3,
-  heading = "Other posts that might interest you...",
 }: SimilarBlogPostsProps) {
+  const t = useTranslation()
   const currentPost = allPosts.find(p => p.slug === currentPostPlug)
   if (!currentPost) return null
 
-  const scoredPosts = allPosts
-    .filter(p => p.slug !== currentPostPlug)
-    .map(post => ({
-      ...post,
-      similarityScore: computeTagSimilarity(currentPost, post),
-    }))
-    .filter(p => p.similarityScore > 0)
-    .sort((a, b) => b.similarityScore - a.similarityScore)
+  const similarPosts = allPosts
+    // same language only, never the current post
+    .filter(p => p.slug !== currentPostPlug && p.fa === currentPost.fa)
+    .map(post => ({ post, score: computeTagSimilarity(currentPost, post) }))
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score)
     .slice(0, maxPosts)
 
-  if (scoredPosts.length === 0) return null
+  if (similarPosts.length === 0) return null
 
   return (
-    <section className="mt-14 border-t pt-10 border-zinc-600">
-      <h2 className="text-2xl font-semibold mb-6 text-center">{heading}</h2>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {scoredPosts.map(sim => (
+    <section className="mt-16 border-t border-gray-200 pt-10 dark:border-gray-800">
+      <div className="mb-8 flex items-center justify-center gap-3">
+        <span aria-hidden className="h-px w-10 bg-accent-500/50" />
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
+          {t.post.other_posts}
+        </h2>
+        <span aria-hidden className="h-px w-10 bg-accent-500/50" />
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {similarPosts.map(({ post }) => (
           <BlogPost
-            fa
-            key={sim.slug}
-            slug={sim.slug}
-            title={sim.title}
-            summary={sim.summary}
-            date={sim.date}
-            tags={sim.tags}
-            readingTime={sim.readingTime}
+            key={post.slug}
+            fa={post.fa}
+            slug={post.slug}
+            title={post.title}
+            summary={post.summary}
+            date={post.date}
+            tags={post.tags}
+            readingTime={post.readingTime}
           />
         ))}
       </div>

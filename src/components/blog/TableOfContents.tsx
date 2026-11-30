@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+
 import { useTranslation } from "@/hooks/useTranslation"
 import { cn } from "@/lib/utils"
 
 /**
- * Table of Contents item interface.
- * This represents a single heading in the article.
+ * A single heading of the article.
  */
 interface TocItem {
   id: string
@@ -15,9 +15,10 @@ interface TocItem {
 }
 
 /**
- * Component that generates a table of contents based on the headings of an article.
- * Positioned on the left side of the page with a Substack-style design.
- * Hidden on mobile/tablet screens.
+ * Table of contents generated from the headings of the <article>.
+ * Collapsed: a column of small lines on the inline-start edge of the screen.
+ * Expanded: a floating panel. Hidden below the `lg` breakpoint.
+ * Uses logical utilities (start-*, text-start) so it works in both RTL and LTR.
  */
 export default function TableOfContents() {
   const [headings, setHeadings] = useState<TocItem[]>([])
@@ -27,6 +28,7 @@ export default function TableOfContents() {
   const panelRef = useRef<HTMLDivElement>(null)
   const t = useTranslation()
 
+  // Collect headings
   useEffect(() => {
     const article = document.querySelector("article")
     if (!article) return
@@ -35,10 +37,8 @@ export default function TableOfContents() {
     const tocItems: TocItem[] = []
 
     headingElements.forEach((heading, index) => {
-      // Exclude headings that are inside a section element (e.g., "Other posts that might interest you")
-      if (heading.closest("section")) {
-        return
-      }
+      // Skip headings inside a <section> (e.g. "Other posts that might interest you")
+      if (heading.closest("section")) return
 
       if (!heading.id) {
         heading.id = `heading-${index}`
@@ -54,7 +54,7 @@ export default function TableOfContents() {
     setHeadings(tocItems)
   }, [])
 
-  // Track active heading based on scroll position
+  // Track the active heading while scrolling
   useEffect(() => {
     if (headings.length === 0) return
 
@@ -66,113 +66,93 @@ export default function TableOfContents() {
           }
         })
       },
-      {
-        rootMargin: "-20% 0px -35% 0px",
-        threshold: 0,
-      }
+      { rootMargin: "-20% 0px -35% 0px", threshold: 0 }
     )
 
     headings.forEach(({ id }) => {
       const element = document.getElementById(id)
-      if (element) {
-        observer.observe(element)
-      }
+      if (element) observer.observe(element)
     })
 
     return () => observer.disconnect()
   }, [headings])
 
-  // Close ToC when clicking outside
+  // Close on outside click or Escape
   useEffect(() => {
     if (!isExpanded) return
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        buttonRef.current &&
-        panelRef.current &&
-        !buttonRef.current.contains(event.target as Node) &&
-        !panelRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node
+
+      if (!buttonRef.current?.contains(target) && !panelRef.current?.contains(target)) {
         setIsExpanded(false)
       }
     }
 
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsExpanded(false)
+    }
+
     document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
+    document.addEventListener("keydown", handleEscape)
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      document.removeEventListener("keydown", handleEscape)
+    }
   }, [isExpanded])
 
   const scrollToHeading = (id: string) => {
     const element = document.getElementById(id)
-    if (element) {
-      const offset = 80
-      const elementPosition = element.getBoundingClientRect().top
-      const offsetPosition = elementPosition + window.pageYOffset - offset
+    if (!element) return
 
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth",
-      })
-      setIsExpanded(false)
-    }
+    const offset = 80
+    const top = element.getBoundingClientRect().top + window.scrollY - offset
+
+    window.scrollTo({ top, behavior: "smooth" })
+    setIsExpanded(false)
   }
 
   if (headings.length === 0) return null
 
-  // Find minimum heading level to use as baseline
+  // Smallest heading level is the baseline
   const minLevel = Math.min(...headings.map(h => h.level))
 
-  // Get indent class based on heading level (for expanded panel)
-  const getIndentClass = (level: number) => {
-    const relativeLevel = level - minLevel
-    switch (relativeLevel) {
-      case 0:
-        return "pl-0"
-      case 1:
-        return "pl-6"
-      case 2:
-        return "pl-12"
-      case 3:
-        return "pl-16"
-      default:
-        return "pl-20"
-    }
-  }
-
-  // Get width class for horizontal lines (collapsed state)
+  // Width of the collapsed line, by nesting depth
   const getLineWidthClass = (level: number) => {
     const relativeLevel = level - minLevel
-    switch (relativeLevel) {
-      case 0:
-        return "w-4"
-      case 1:
-        return "w-3"
-      default:
-        return "w-2"
-    }
+    if (relativeLevel === 0) return "w-5"
+    if (relativeLevel === 1) return "w-3.5"
+    return "w-2.5"
   }
 
   return (
     <>
-      {/* Horizontal lines - always visible on the left */}
+      {/* Collapsed: lines always visible on the inline-start edge */}
       <button
         ref={buttonRef}
-        onClick={() => setIsExpanded(!isExpanded)}
-        className={cn(
-          "hidden lg:block fixed left-5 top-1/2 -translate-y-1/2 z-50 px-2 py-3 cursor-pointer",
-          "rounded-lg transition-all duration-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:scale-105"
-        )}
+        type="button"
+        onClick={() => setIsExpanded(prev => !prev)}
         aria-label="Toggle table of contents"
+        aria-expanded={isExpanded}
+        aria-controls="article-toc-panel"
+        className={cn(
+          "fixed inset-s-5 top-1/2 z-50 hidden -translate-y-1/2 cursor-pointer rounded-xl px-2.5 py-3 lg:block",
+          "transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-gray-800/70",
+          isExpanded && "bg-gray-100 dark:bg-gray-800/70"
+        )}
       >
-        <div className="space-y-3 flex flex-col items-end">
+        <div className="flex flex-col items-start gap-3">
           {headings.map(heading => {
             const isActive = heading.id === activeId
+
             return (
-              <div
+              <span
                 key={heading.id}
                 className={cn(
                   "h-0.5 rounded-full transition-all duration-200",
                   getLineWidthClass(heading.level),
-                  isActive ? "bg-gray-800 dark:bg-gray-200" : "bg-gray-400 dark:bg-gray-600"
+                  isActive ? "bg-accent-500" : "bg-gray-300 dark:bg-gray-600"
                 )}
               />
             )
@@ -183,30 +163,34 @@ export default function TableOfContents() {
       {/* Expanded panel */}
       {isExpanded && (
         <div
+          id="article-toc-panel"
           ref={panelRef}
           className={cn(
-            "hidden lg:block fixed left-16 top-1/2 -translate-y-1/2 z-50 w-60 max-h-[80vh] shadow-2xl p-6",
-            "overflow-y-auto custom-scrollbar bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700"
+            "custom-scrollbar fixed inset-s-16 top-1/2 z-50 hidden max-h-[75vh] w-64 -translate-y-1/2 overflow-y-auto lg:block",
+            "rounded-2xl border border-gray-200 bg-white/95 p-5 shadow-xl backdrop-blur",
+            "dark:border-gray-800 dark:bg-gray-900/95"
           )}
         >
-          <h2 className="text-xs font-semibold tracking-wider text-gray-900 dark:text-gray-100 mb-6">
+          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
             {t.post.contents}
           </h2>
 
-          <nav className="space-y-1">
+          <nav className="flex flex-col">
             {headings.map(heading => {
               const isActive = heading.id === activeId
+              const depth = heading.level - minLevel
 
               return (
                 <button
                   key={heading.id}
+                  type="button"
                   onClick={() => scrollToHeading(heading.id)}
+                  style={{ paddingInlineStart: `${0.75 + depth * 0.75}rem` }}
                   className={cn(
-                    "flex items-start w-full text-left py-1 rounded transition-colors cursor-pointer text-sm",
-                    getIndentClass(heading.level),
+                    "w-full cursor-pointer border-s-2 py-1.5 pe-2 text-start text-sm leading-6 transition-colors",
                     isActive
-                      ? "text-gray-900 dark:text-gray-100"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+                      ? "border-accent-500 font-medium text-gray-900 dark:text-white"
+                      : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-gray-100"
                   )}
                 >
                   {heading.text}

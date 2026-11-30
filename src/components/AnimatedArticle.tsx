@@ -1,6 +1,6 @@
 "use client"
 
-import { motion } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { ReactNode } from "react"
 
 type AnimatedArticleProps = {
@@ -11,18 +11,22 @@ type AnimatedArticleProps = {
 
 /**
  * AnimatedArticle component that wraps around an article element and applies a fade-in animation.
+ * Uses logical alignment (`text-start`) so Persian articles are not forced to the left,
+ * and skips the movement for people who prefer reduced motion.
  * @param children - The content of the article.
  * @constructor
  */
 export default function AnimatedArticle({ children, lang, dir }: AnimatedArticleProps) {
+  const reduceMotion = useReducedMotion()
+
   return (
     <motion.article
       lang={lang}
       dir={dir}
-      initial={{ opacity: 0, y: 20 }}
+      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 1.0 }}
-      className="mx-auto px-4 max-w-4xl flex flex-col items-center justify-center text-left"
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto flex w-full max-w-4xl flex-col items-center justify-center px-4 text-start"
     >
       {children}
     </motion.article>

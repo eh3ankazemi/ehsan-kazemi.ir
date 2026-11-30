@@ -1,27 +1,25 @@
 import Link from "next/link"
 import { FaTag } from "react-icons/fa"
 
+import { cn } from "@/lib/utils"
+
 /**
- * A functional component that renders a blog tag with an icon and the tag name.
+ * A small pill that renders a blog tag with an icon and the tag name.
  * @param tag - The name of the tag to display
  * @param href - Optional link to make the tag clickable
  */
 export default function BlogTag({ tag, href }: { tag: string; href?: string }) {
-  // Base styles for the tag
-  const baseClasses = `
-        flex items-center text-xs bg-accent-500/15 text-accent-600 dark:bg-accent-500/20 group-hover:bg-accent-500/25
-        dark:group-hover:bg-accent-500/25 dark:text-accent-400 px-3 py-1 rounded-full transition duration-300 cursor-pointer
-    `
-
-  // Hover effects for the tag (if it's a link)
-  const hoverClasses = `
-        hover:scale-105 hover:bg-accent-500/25 hover:shadow-md dark:hover:bg-accent-500/25
-    `
-
   const content = (
-    <span className={href ? `${baseClasses} ${hoverClasses}` : baseClasses}>
-      <FaTag className="w-3 h-3" />
-      &nbsp;
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+        "bg-accent-500/10 text-accent-700 ring-1 ring-inset ring-accent-500/20",
+        "dark:bg-accent-500/15 dark:text-accent-300 dark:ring-accent-500/25",
+        "transition-colors duration-200",
+        href && "cursor-pointer hover:bg-accent-500/20 dark:hover:bg-accent-500/25"
+      )}
+    >
+      <FaTag className="h-2.5 w-2.5 opacity-80" aria-hidden />
       {tag}
     </span>
   )

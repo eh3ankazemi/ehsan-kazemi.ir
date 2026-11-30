@@ -3,6 +3,7 @@
 import Image from "next/image"
 import { useState } from "react"
 import { FiCpu } from "react-icons/fi"
+import { cn } from "@/lib/utils"
 
 interface DevIconProps {
   name: string
@@ -16,55 +17,38 @@ interface DevIconProps {
  * If the SVG at `/dev/{name}.svg` fails to load, it falls back to rendering the FiCpu icon.
  * @param name - Name of the technology (used to fetch the corresponding SVG icon).
  * @param text - Optional text to display alongside the icon.
- * @param className - Optional additional CSS classes for the container.
+ * @param className - Optional additional CSS classes for the container (or the icon when there is no text).
  * @param iconClassName - Optional additional CSS classes for the icon.
  */
 export default function DevIcon({ name, text, className, iconClassName }: DevIconProps) {
-  const [imgError, setImgError] = useState(false)
+  // Remember *which* icon failed, so changing `name` retries the image
+  // instead of staying stuck on the fallback.
+  const [failedName, setFailedName] = useState<string | null>(null)
+  const hasFailed = failedName === name
 
-  // If the image failed to load, show the CPU icon instead (with same sizing classes)
-  if (imgError) {
-    if (text) {
-      return (
-        <div className={`flex items-center space-x-2 ${className ? className : ""}`}>
-          <FiCpu className={`size-6 ${iconClassName ? iconClassName : ""}`} />
-          <span className={"font-semibold text-lg"}>{text}</span>
-        </div>
-      )
-    }
+  // Without text the icon is the only element, so it receives `className` too.
+  const iconClasses = cn("size-6 shrink-0", iconClassName, !text && className)
 
-    return (
-      <FiCpu
-        className={`size-6 ${iconClassName ? iconClassName : ""} ${className ? className : ""}`}
-      />
-    )
-  }
+  const icon = hasFailed ? (
+    <FiCpu aria-hidden="true" className={iconClasses} />
+  ) : (
+    <Image
+      src={`/dev/${name}.svg`}
+      // When text is shown next to the icon, the icon is decorative.
+      alt={text ? "" : `${name} icon`}
+      width={24}
+      height={24}
+      className={iconClasses}
+      onError={() => setFailedName(name)}
+    />
+  )
 
-  // Attempt to load the image from the public/dev folder. If it errors, onError will set imgError.
-  if (text) {
-    return (
-      <div className={`flex items-center space-x-2 ${className ? className : ""}`}>
-        <Image
-          src={`/dev/${name}.svg`}
-          alt={`${name} icon`}
-          width={24}
-          height={24}
-          className={`h-6 w-6 ${iconClassName ? iconClassName : ""}`}
-          onError={() => setImgError(true)}
-        />
-        <span className={"font-semibold text-lg"}>{text}</span>
-      </div>
-    )
-  } else {
-    return (
-      <Image
-        src={`/dev/${name}.svg`}
-        alt={`${name} icon`}
-        width={24}
-        height={24}
-        className={`h-6 w-6 ${iconClassName ? iconClassName : ""} ${className ? className : ""}`}
-        onError={() => setImgError(true)}
-      />
-    )
-  }
+  if (!text) return icon
+
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      {icon}
+      <span className="text-lg font-semibold">{text}</span>
+    </div>
+  )
 }
