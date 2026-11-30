@@ -7,9 +7,8 @@
    one of the available themes. The default (amber) is defined on :root so it
    works even when no data-theme attribute is present.
 
-   Every theme now exposes the full 50 → 700 scale. Several components
-   (e.g. ViewAllHeader) use accent-50/100/200/300, which previously did not
-   exist and silently rendered without any color.
+   Every theme exposes the full 50 → 700 scale, so utilities such as
+   bg-accent-50 or text-accent-700 always resolve to a color.
    ─────────────────────────────────────────────────────────────────────── */
 
 :root {
@@ -175,8 +174,7 @@
   --color-accent-600: var(--accent-600);
   --color-accent-700: var(--accent-700);
 
-  /* shadcn-style semantic tokens – previously undefined, which left
-     Button / Tooltip without any background or text color. */
+  /* shadcn-style semantic tokens */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--accent-600);
@@ -221,12 +219,16 @@
   mix-blend-mode: normal;
 }
 
+/* ─── Page background ────────────────────────────────────────────────────────
+   A single soft accent glow at the top of the page; no patterns on top of it.
+   ─────────────────────────────────────────────────────────────────────── */
+
 body {
   background-color: #f8fafc;
   background-image:
     radial-gradient(
       60rem 32rem at 50% -8%,
-      color-mix(in oklab, var(--accent-500) 14%, transparent),
+      color-mix(in oklab, var(--accent-500) 12%, transparent),
       transparent 70%
     ),
     linear-gradient(180deg, #f8fafc 0%, #eef2f9 100%);
@@ -240,18 +242,34 @@ html.dark body {
   background-image:
     radial-gradient(
       60rem 32rem at 50% -8%,
-      color-mix(in oklab, var(--accent-500) 20%, transparent),
+      color-mix(in oklab, var(--accent-500) 18%, transparent),
       transparent 70%
     ),
     radial-gradient(
       40rem 28rem at 0% 100%,
-      color-mix(in oklab, var(--accent-400) 10%, transparent),
+      color-mix(in oklab, var(--accent-400) 8%, transparent),
       transparent 70%
     );
 }
 
+/* Persian: Vazirmatn first, Gabarito as the fallback for Latin words inside Persian text
+   (Vazirmatn is loaded with the Arabic subset only). */
 html[lang="fa"] body {
-  font-family: var(--font-vazirmatn), sans-serif;
+  font-family: var(--font-vazirmatn), var(--font-gabarito), sans-serif;
+}
+
+/* Persian reads better with a taller line-height in long-form content */
+html[lang="fa"] .prose :where(p, li) {
+  line-height: 2;
+}
+
+/* Typography plugin: links follow the accent color (darker shade in light mode for contrast) */
+.prose {
+  --tw-prose-links: var(--accent-700);
+}
+
+.dark .prose {
+  --tw-prose-links: var(--accent-400);
 }
 
 ::selection {
@@ -267,7 +285,6 @@ html[lang="fa"] body {
 
 /* ─── Scrollbar ──────────────────────────────────────────────────────────
    Driven by --scrollbar-track so light / dark need no duplicated rules.
-   (Before, the light theme briefly flashed a dark track.)
    ─────────────────────────────────────────────────────────────────────── */
 
 html {
@@ -439,8 +456,7 @@ html {
     display: none !important;
   }
 
-  /* Hide the decorative dot-grid background layer */
-  body > div:first-of-type,
+  /* Hide decorative fixed layers */
   [class*="fixed inset-0"] {
     display: none !important;
   }
@@ -522,11 +538,13 @@ html {
   }
 }
 
+/* Code is always left-to-right, even inside Persian pages */
 pre {
   text-align: left;
   direction: ltr;
 }
 
+/* Used by ThemeColorMenu: anchors the popover to the left edge on the Persian (RTL) site */
 html[lang="fa"] .left_fa {
   right: inherit;
   left: 0;
@@ -542,8 +560,12 @@ html[lang="fa"] .left_fa {
   justify-content: space-evenly;
 }
 
+/* Soft glow behind the home hero. Follows the accent color (it used to be a fixed cyan/indigo,
+   which clashed with every accent theme). */
 .home {
-  background-image:
-    radial-gradient(circle at top, rgba(34, 211, 238, 0.2), transparent 35%),
-    radial-gradient(circle at bottom, rgba(99, 102, 241, 0.18), transparent 38%);
+  background-image: radial-gradient(
+    44rem 22rem at 50% 18%,
+    color-mix(in oklab, var(--accent-500) 9%, transparent),
+    transparent 70%
+  );
 }

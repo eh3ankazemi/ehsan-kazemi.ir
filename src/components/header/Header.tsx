@@ -2,7 +2,8 @@
 
 import { AnimatePresence, motion } from "framer-motion"
 import { usePathname } from "next/navigation"
-import { useRef, useState, useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
+
 import Breadcrumbs from "@/components/header/Breadcrumbs"
 import MobileMenu from "@/components/header/MobileMenu"
 import MobileMenuToggle from "@/components/header/MobileMenuToggle"
@@ -11,6 +12,7 @@ import { ScrollProgress } from "@/components/header/ScrollProgress"
 import ThemeToggleButton from "@/components/header/ThemeToggleButton"
 import { cn } from "@/lib/utils"
 import { usePageHeader } from "@/providers/PageHeaderProvider"
+
 import LanguagePopup from "./LanguagePopup"
 import LanguageToggleButton from "./LanguageToggleButton"
 
@@ -32,7 +34,8 @@ const SCROLL_FLIP_SHOW_THRESHOLD_PX = 80
 const FLIP_TRANSITION = { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const }
 
 /**
- * Header component that serves as the top navigation bar for the portfolio.
+ * Header: sticky top bar with logo/breadcrumbs, desktop navigation and the
+ * language / theme / mobile-menu controls.
  */
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -42,12 +45,10 @@ export default function Header() {
   const pathname = usePathname()
   const { headerInfo } = usePageHeader()
 
-  // Show scroll progress bar only on blog post pages (e.g., /blog/my-post)
-  // If regex is not done properly, then it may also show on /blog/tag/some-tag pages, which we don't want.
-  // At least, that was an issue in the past, hence this longer comment to explain it.
+  // Scroll progress bar only on blog post pages (e.g. /blog/my-post), not on /blog/tag/<tag>.
   const isBlogPost = /^\/blog\/[^/]+$/.test(pathname)
-  // Whether the current page is a detail page (blog post, project, or work item) that
-  // gets the mobile header title flip. Excludes list/tag pages like /blog/tag/<tag>.
+  // Detail pages (blog post, project, work item) get the mobile header title flip.
+  // Excludes list/tag pages like /blog/tag/<tag>.
   const isDetailPage = DETAIL_PAGE_REGEX.test(pathname)
 
   useEffect(() => {
@@ -59,9 +60,8 @@ export default function Header() {
     return () => mediaQuery.removeEventListener("change", handleChange)
   }, [])
 
-  // On mobile, detail pages (blog post/project/work item) flip the breadcrumbs over to
-  // reveal the page title once the reader starts scrolling down, and flip back when
-  // scrolling back up.
+  // On mobile, detail pages flip the breadcrumbs over to reveal the page title once the
+  // reader scrolls down, and flip back when scrolling up.
   useEffect(() => {
     if (!isDetailPage || !headerInfo) {
       setIsScrolled(false)
@@ -99,23 +99,20 @@ export default function Header() {
       <header
         id="headerPortfolio"
         className={cn(
-          "sticky top-0 z-50 w-full transition-all duration-300",
+          "sticky top-0 z-50 w-full",
           "text-black dark:text-white",
-          "bg-zinc-50/90 dark:bg-zinc-950/90",
-          "border-b border-gray-300 dark:border-gray-800",
-          "backdrop-blur-md backdrop-saturate-150",
-          "shadow-sm hover:shadow-md"
+          "bg-zinc-50/80 dark:bg-zinc-950/80",
+          "border-b border-gray-200 dark:border-gray-800/80",
+          "backdrop-blur-md backdrop-saturate-150"
         )}
       >
         <div
           className={cn(
-            "max-w-4xl mx-auto w-full px-5 py-4 md:py-5",
-            "flex items-center justify-between gap-4",
-            "transition-all duration-300"
+            "mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-3 md:py-4"
           )}
         >
-          {/* Left side: logo or current path. On mobile, detail pages (blog post/project/
-            work item) flip this over to reveal the page title once the reader scrolls down. */}
+          {/* Start side: logo / breadcrumbs. On mobile, detail pages flip this over to the
+              page title once the reader scrolls down. */}
           <div className="min-w-0 flex-1 md:flex-initial" style={{ perspective: 1000 }}>
             <AnimatePresence mode="wait" initial={false}>
               {showTitleBlock && headerInfo ? (
@@ -128,10 +125,10 @@ export default function Header() {
                   style={{ transformOrigin: "top" }}
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm leading-snug line-clamp-2">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug">
                       {headerInfo.title}
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                    <p className="truncate text-xs text-gray-500 dark:text-gray-400">
                       {headerInfo.subtitle}
                     </p>
                   </div>
@@ -151,18 +148,13 @@ export default function Header() {
             </AnimatePresence>
           </div>
 
-          {/* Center: Segmented navigation - Hidden on mobile */}
+          {/* Center: segmented navigation (desktop only) */}
           <NavigationMenu />
 
-          {/* Right side: Theme toggle + Mobile Menu Toggle */}
-          <div className="flex items-center gap-3">
-            {/* Theme toggle button */}
-            <ThemeToggleButton />
-
-            {/* <LangToggleButton /> */}
+          {/* End side: language + theme + mobile menu toggle */}
+          <div className="flex items-center gap-2">
             <LanguageToggleButton />
-
-            {/* Hamburger Mobile Menu toggle */}
+            <ThemeToggleButton />
             <MobileMenuToggle
               isOpen={mobileMenuOpen}
               onToggleAction={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -170,11 +162,11 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile menu */}
         <MobileMenu isOpen={mobileMenuOpen} setIsOpenAction={setMobileMenuOpen} />
 
-        {/* Scroll progress bar for blog posts: always shown on desktop, but on mobile it
-          only appears once the reader starts scrolling (alongside the title flip). */}
+        {/* Reading progress for blog posts: always on desktop, on mobile only after the
+            reader starts scrolling (together with the title flip). */}
         {isBlogPost && (
           <div className={cn("md:block", isScrolled ? "block" : "hidden")}>
             <ScrollProgress />

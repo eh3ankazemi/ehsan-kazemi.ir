@@ -2,6 +2,7 @@ import "./globals.css"
 import { Gabarito, Vazirmatn } from "next/font/google"
 import { ThemeProvider } from "next-themes"
 import React, { ReactNode } from "react"
+
 import Footer from "@/components/footer/Footer"
 import Header from "@/components/header/Header"
 import { siteMetadata } from "@/data/metadata"
@@ -51,8 +52,8 @@ export const viewport: Viewport = {
 export { metadata } from "@/data/metadata"
 
 /**
- * RootLayout component that wraps the entire application.
- * It includes global styles, fonts, and layout structure.
+ * RootLayout wraps the entire application: global styles, fonts, providers, header and footer.
+ * The page background (a single soft accent glow) lives in globals.css.
  * @param children - The child components to be rendered within the layout.
  */
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -96,7 +97,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   <main
                     id="main-content"
                     tabIndex={-1}
-                    className="grow container mx-auto px-4 py-6 outline-none sm:px-6"
+                    className="container mx-auto grow px-4 py-8 outline-none sm:px-6 sm:py-10"
                   >
                     {children}
                   </main>

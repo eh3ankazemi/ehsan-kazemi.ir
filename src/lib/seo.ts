@@ -1,4 +1,5 @@
 import { siteMetadata } from "@/data/metadata"
+import { PERSIAN_SUFFIX, stripPersianSuffix } from "@/lib/locale"
 import type { Metadata } from "next"
 
 type ContentSection = "blog" | "projects" | "work"
@@ -18,9 +19,9 @@ type ArticleMetadataInput = {
  * Persian translations use the `.Persian` filename suffix; URLs stay aligned with it.
  */
 export function contentAlternates(section: ContentSection, slug: string, isPersian: boolean) {
-  const baseSlug = slug.endsWith(".Persian") ? slug.slice(0, -".Persian".length) : slug
+  const baseSlug = stripPersianSuffix(slug)
   const englishPath = `/${section}/${encodeURIComponent(baseSlug)}`
-  const persianPath = `/${section}/${encodeURIComponent(`${baseSlug}.Persian`)}`
+  const persianPath = `/${section}/${encodeURIComponent(`${baseSlug}${PERSIAN_SUFFIX}`)}`
 
   return {
     canonical: isPersian ? persianPath : englishPath,
@@ -46,7 +47,10 @@ export function createArticleMetadata({
   const pageTitle = `${title} | ${siteMetadata.author.name}`
 
   return {
-    title: pageTitle,
+    // The root layout already has `title.template = "%s | <author>"`. Passing a plain string
+    // here made browser tabs read "Title | Author | Author"; `absolute` skips the template
+    // because pageTitle already contains the author name.
+    title: { absolute: pageTitle },
     description,
     alternates,
     openGraph: {
@@ -54,6 +58,7 @@ export function createArticleMetadata({
       title: pageTitle,
       description,
       url: alternates.canonical,
+      siteName: siteMetadata.author.name,
       locale: isPersian ? "fa_IR" : "en_US",
       alternateLocale: isPersian ? ["en_US"] : ["fa_IR"],
       authors: [siteMetadata.author.name],

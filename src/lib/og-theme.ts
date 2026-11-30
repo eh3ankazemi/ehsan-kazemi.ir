@@ -1,6 +1,14 @@
 import { siteMetadata } from "@/data/metadata"
 import type { Theme } from "@/lib/types"
 
+/**
+ * Accent colors per theme, for places that cannot read CSS variables
+ * (Open Graph images, emails, …). Keep these in sync with the
+ * [data-theme] blocks in globals.css:
+ *   accent    -> --accent-500
+ *   accentBg  -> --accent-50
+ *   accentText-> --accent-700
+ */
 export const themeColors: Record<Theme, { accent: string; accentBg: string; accentText: string }> =
   {
     blue: { accent: "#3b82f6", accentBg: "#eff6ff", accentText: "#1d4ed8" },
@@ -20,6 +28,11 @@ export const themeColors: Record<Theme, { accent: string; accentBg: string; acce
  * Useful anywhere the full set of themes needs to be iterated over (e.g. a theme picker menu).
  */
 export const THEME_OPTIONS: Theme[] = Object.keys(themeColors) as Theme[]
+
+/** Type guard: true when `value` is one of the available accent themes. */
+export function isTheme(value: unknown): value is Theme {
+  return typeof value === "string" && (THEME_OPTIONS as string[]).includes(value)
+}
 
 /**
  * Returns the accent color, background color, and text color for the current theme.

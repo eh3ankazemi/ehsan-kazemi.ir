@@ -1,5 +1,9 @@
+"use client"
+
+import { AnimatePresence, motion } from "framer-motion"
 import React from "react"
 import { FaTimes, FaTrashAlt } from "react-icons/fa"
+
 import { cn } from "@/lib/utils"
 
 interface ActiveFilterChipsProps {
@@ -7,58 +11,74 @@ interface ActiveFilterChipsProps {
   onRemove: (filter: string) => void
   onClearAll?: () => void
   clearAllLabel?: string
+  /** Builds the accessible label of a chip's remove button. */
+  removeLabel?: (filter: string) => string
   className?: string
 }
 
 /**
- * Reusable component for displaying active filter chips with remove and clear all functionality.
+ * Active filter chips with remove and "clear all" actions.
+ * Chips animate in and out, and wrap onto new lines instead of scrolling sideways.
  */
 export default function ActiveFilterChips({
   filters,
   onRemove,
   onClearAll,
   clearAllLabel = "Clear All",
+  removeLabel = filter => `Remove filter ${filter}`,
   className = "",
 }: ActiveFilterChipsProps) {
   if (!filters || filters.length === 0) return null
 
   return (
-    <div
-      className={`flex flex-row flex-wrap gap-2 mb-6 overflow-x-auto pb-2 scrollbar-thin ${className}`}
-    >
-      {filters.map(filter => (
-        <span
-          key={filter}
-          className={cn(
-            "flex items-center bg-accent-500/15 text-accent-600 dark:bg-accent-500/20 dark:text-accent-400",
-            "px-3 py-1 rounded-full text-xs md:text-sm font-medium shadow-sm"
-          )}
-        >
-          {filter}
-          <button
-            type="button"
-            onClick={() => onRemove(filter)}
-            aria-label={`Remove filter ${filter}`}
-            className="ms-2 flex cursor-pointer items-center rounded-full text-accent-500 hover:text-accent-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+    <div className={cn("mb-6 flex flex-row flex-wrap items-center gap-2", className)}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {filters.map(filter => (
+          <motion.span
+            key={filter}
+            layout
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.85 }}
+            transition={{ duration: 0.15 }}
+            className={cn(
+              "flex items-center rounded-full py-1 pe-1.5 ps-3 text-xs font-medium md:text-sm",
+              "bg-accent-500/10 text-accent-700 ring-1 ring-inset ring-accent-500/25",
+              "dark:bg-accent-500/15 dark:text-accent-300"
+            )}
           >
-            <FaTimes className="w-4 h-4 md:w-4 md:h-4" />
-          </button>
-        </span>
-      ))}
+            {filter}
+            <button
+              type="button"
+              onClick={() => onRemove(filter)}
+              aria-label={removeLabel(filter)}
+              className={cn(
+                "ms-1.5 flex size-5 cursor-pointer items-center justify-center rounded-full",
+                "transition-colors hover:bg-accent-500/20",
+                "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              )}
+            >
+              <FaTimes className="size-3" aria-hidden />
+            </button>
+          </motion.span>
+        ))}
+      </AnimatePresence>
 
       {onClearAll && filters.length > 1 && (
         <button
           type="button"
           onClick={onClearAll}
+          aria-label={clearAllLabel}
           className={cn(
-            "flex items-center bg-gray-200 dark:bg-gray-700 text-gray-700",
-            "dark:text-gray-200 px-3 py-1 rounded-full text-xs md:text-sm font-medium shadow-sm",
-            "hover:bg-gray-300 dark:hover:bg-gray-600 ms-2 cursor-pointer",
+            "flex cursor-pointer items-center rounded-full px-3 py-1 text-xs font-medium md:text-sm",
+            "border border-gray-200 bg-white text-gray-600",
+            "dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300",
+            "transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600",
+            "dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-400",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
           )}
-          aria-label={clearAllLabel}
         >
-          <FaTrashAlt className="w-4 h-4 md:w-4 md:h-4 me-1" />
+          <FaTrashAlt className="me-1.5 size-3" aria-hidden />
           {clearAllLabel}
         </button>
       )}

@@ -7,7 +7,7 @@ interface TechBadgeProps {
 }
 
 /**
- * A reusable badge component for displaying technology stack items with icons.
+ * Badge for a technology-stack item, with its icon.
  * Supports two variants: default and small.
  */
 export default function TechBadge({ techName, variant = "default" }: TechBadgeProps) {
@@ -16,7 +16,11 @@ export default function TechBadge({ techName, variant = "default" }: TechBadgePr
   return (
     <div
       className={cn(
-        "flex items-center bg-gray-200 dark:bg-gray-800 rounded-full",
+        "flex w-fit items-center whitespace-nowrap rounded-full font-medium",
+        "border border-gray-200 bg-gray-50 text-gray-700",
+        "dark:border-gray-700/70 dark:bg-gray-800/70 dark:text-gray-200",
+        "transition-colors duration-200",
+        "hover:border-accent-400/60 hover:bg-accent-50 dark:hover:bg-accent-500/10",
         isSmall ? "gap-1.5 px-2 py-0.5 text-xs" : "gap-2 px-3 py-1 text-sm"
       )}
     >

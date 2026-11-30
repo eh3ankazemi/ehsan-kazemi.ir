@@ -1,4 +1,4 @@
-import fs from "fs"
+import { readdir, readFile } from "fs/promises"
 import path from "path"
 import { compileMDX } from "next-mdx-remote/rsc"
 import { z } from "zod"
@@ -8,7 +8,32 @@ import {
   WorkItemFrontmatterSchema,
 } from "@/lib/schemas"
 import { BlogPostProps, ProjectProps, WorkItemProps } from "@/lib/types"
-import { getReadingTime } from "@/lib/utils"
+import { getReadingTime, sortBlogPosts, sortWorkItems } from "@/lib/utils"
+
+const IS_PRODUCTION = process.env.NODE_ENV === "production"
+
+/**
+ * Wraps an async loader so the work only happens once per process in production.
+ * - The *promise* is cached, so simultaneous callers (the home page and a list page
+ *   rendering together) share one disk read instead of racing.
+ * - A failed load is not cached, so the next call can retry.
+ * - In development nothing is cached, so edits to .mdx files show up without a restart.
+ */
+function cached<T>(load: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | null = null
+
+  return () => {
+    if (!IS_PRODUCTION) return load()
+
+    if (!pending) {
+      pending = load().catch(error => {
+        pending = null
+        throw error
+      })
+    }
+    return pending
+  }
+}
 
 /**
  * Reads every .mdx file in a directory, parses frontmatter with a Zod schema,
@@ -24,13 +49,12 @@ async function loadMDXDirectory<TFrontmatter, TProps>(
   map: (slug: string, frontmatter: TFrontmatter, fileContent: string) => TProps,
   sort?: (a: TProps, b: TProps) => number
 ): Promise<TProps[]> {
-  const files = fs.readdirSync(dirPath)
-  const mdxFiles = files.filter(file => file.endsWith(".mdx"))
+  // Sorted file names keep the output order identical on every OS and run.
+  const mdxFiles = (await readdir(dirPath)).filter(file => file.endsWith(".mdx")).sort()
 
   const items = await Promise.all(
     mdxFiles.map(async file => {
-      const filePath = path.join(dirPath, file)
-      const fileContent = fs.readFileSync(filePath, "utf-8")
+      const fileContent = await readFile(path.join(dirPath, file), "utf-8")
       const slug = path.basename(file, ".mdx")
 
       try {
@@ -56,98 +80,52 @@ async function loadMDXDirectory<TFrontmatter, TProps>(
   return sort ? items.sort(sort) : items
 }
 
-let cachedPosts: BlogPostProps[] | null = null
-
 /**
  * Scans the blog directory, parses all MDX files, and returns blog posts
- * sorted by date descending. Results are cached for the process lifetime.
+ * sorted by date descending. Cached in production.
  */
-export async function getAllBlogPosts(): Promise<BlogPostProps[]> {
-  if (cachedPosts) return cachedPosts
-
+export const getAllBlogPosts = cached(async (): Promise<BlogPostProps[]> => {
   const blogDir = path.join(process.cwd(), "src", "data", "blog")
 
-  cachedPosts = await loadMDXDirectory(
+  const posts = await loadMDXDirectory(
     blogDir,
     BlogFrontmatterSchema,
-    (slug, fm, fileContent) => ({
+    (slug, fm, fileContent): BlogPostProps => ({
+      ...fm,
       slug,
-      fa: fm.fa,
-      title: fm.title,
-      summary: fm.summary,
-      date: fm.date,
-      tags: fm.tags?.map((tag: string) => tag.toLowerCase()),
+      tags: fm.tags?.map(tag => tag.toLowerCase()),
       readingTime: getReadingTime(fileContent),
-    }),
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    })
   )
 
-  return cachedPosts
-}
-
-let cachedWorkItems: WorkItemProps[] | null = null
+  return sortBlogPosts(posts, "desc")
+})
 
 /**
  * Scans the work directory, parses all MDX files, and returns work items
- * sorted by end date descending. Results are cached for the process lifetime.
+ * with ongoing roles first, then by end date descending. Cached in production.
  */
-export async function getAllWorkItems(): Promise<WorkItemProps[]> {
-  if (cachedWorkItems) return cachedWorkItems
-
+export const getAllWorkItems = cached(async (): Promise<WorkItemProps[]> => {
   const workDir = path.join(process.cwd(), "src", "data", "work")
 
-  cachedWorkItems = await loadMDXDirectory(
+  const items = await loadMDXDirectory(
     workDir,
     WorkItemFrontmatterSchema,
-    (slug, fm) => ({
-      fa: fm.fa,
-      slug,
-      company: fm.company,
-      title: fm.title,
-      start: fm.start,
-      end: fm.end,
-      description: fm.description,
-      locations: fm.locations,
-      logoUrl: fm.logoUrl,
-      companyUrl: fm.companyUrl,
-      techStack: fm.techStack,
-    }),
-    // Sort by start date descending so the most recent role is first
-    (a, b) => {
-      const endA = a.end === "Present" ? new Date() : new Date(a.end)
-      const endB = b.end === "Present" ? new Date() : new Date(b.end)
-      return endB.getTime() - endA.getTime()
-    }
+    (slug, fm): WorkItemProps => ({ ...fm, slug })
   )
 
-  return cachedWorkItems
-}
-
-let cachedProjects: ProjectProps[] | null = null
+  return sortWorkItems(items, "newest")
+})
 
 /**
- * Scans the projects directory, parses all MDX files, and returns projects.
- * Results are cached for the process lifetime.
+ * Scans the projects directory, parses all MDX files, and returns projects
+ * (in file-name order; pages sort them as needed). Cached in production.
  */
-export async function getAllProjects(): Promise<ProjectProps[]> {
-  if (cachedProjects) return cachedProjects
-
+export const getAllProjects = cached(async (): Promise<ProjectProps[]> => {
   const projectsDir = path.join(process.cwd(), "src", "data", "projects")
 
-  cachedProjects = await loadMDXDirectory(projectsDir, ProjectFrontmatterSchema, (slug, fm) => ({
+  return loadMDXDirectory(projectsDir, ProjectFrontmatterSchema, (slug, fm): ProjectProps => ({
+    ...fm,
     slug,
-    fa: fm.fa,
-    title: fm.title,
-    image: fm.image,
-    description: fm.description,
-    startDate: fm.startDate,
-    endDate: fm.endDate,
-    techStack: fm.techStack,
-    teamSize: fm.teamSize,
-    role: fm.role,
-    githubUrl: fm.githubUrl,
-    paperUrl: fm.paperUrl,
   }))
-
-  return cachedProjects
-}
+})

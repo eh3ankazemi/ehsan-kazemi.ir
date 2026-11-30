@@ -1,7 +1,9 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState } from "react"
-import type { Language } from "@/lib/locale"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { isLanguage, type Language } from "@/lib/locale"
+
+const LANGUAGE_STORAGE_KEY = "language"
 
 type LanguageContextType = {
   language: Language
@@ -12,36 +14,36 @@ type LanguageContextType = {
 const LanguageContext = createContext<LanguageContextType | null>(null)
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  // Persian is the default; the server always renders it.
   const [language, setLanguageState] = useState<Language>("fa")
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("language") as Language | null
-    // const browserLanguage = window.navigator.language.toLowerCase()
-    if (saved === "fa" || saved === "en") setLanguageState(saved)
-    // else if (browserLanguage.startsWith("en")) {
-    //   setLanguageState("en")
-    // }
+    try {
+      const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
+      // To follow the browser language on a first visit instead, check
+      // `window.navigator.language.startsWith("en")` here when nothing is saved.
+      if (isLanguage(saved)) setLanguageState(saved)
+    } catch {
+      // Storage can be blocked (private mode, strict privacy settings): keep the default.
+    }
 
     setLoaded(true)
   }, [])
 
-  const setLanguage = (lang: Language) => {
+  // Stable identity, so effects that depend on it (e.g. UrlCheckerProvider) do not re-run on every render.
+  const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang)
-    localStorage.setItem("language", lang)
-  }
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang)
+    } catch {
+      // The language still changes for this session.
+    }
+  }, [])
 
-  return (
-    <LanguageContext.Provider
-      value={{
-        language,
-        setLanguage,
-        loaded,
-      }}
-    >
-      {children}
-    </LanguageContext.Provider>
-  )
+  const value = useMemo(() => ({ language, setLanguage, loaded }), [language, setLanguage, loaded])
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
 
 export function useLanguage() {

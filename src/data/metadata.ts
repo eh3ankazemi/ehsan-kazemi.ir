@@ -2,6 +2,13 @@ import type { SiteMetadata } from "@/lib/types"
 import type { Metadata } from "next"
 
 /**
+ * Base URL of the website, read once. Trailing slashes are removed so values such as
+ * `${siteUrl}/#person` (used for JSON-LD ids) never end up with a double slash.
+ * Set NEXT_PUBLIC_SITE_URL in your environment (e.g. .env.local) to override the default.
+ */
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://ehsan-kazemi.ir").replace(/\/+$/, "")
+
+/**
  * Site metadata configuration
  * Customize this file with your own information for SEO and social media sharing
  */
@@ -35,7 +42,6 @@ export const siteMetadata: SiteMetadata = {
     "Ehsan Kazemi AI Engineer",
     "AI Engineer Iran",
     "مهندس هوش مصنوعی",
-    "eh3ankazemi",
     "برنامه‌نویس فول‌استک",
     "Full Stack Developer",
     "Next.js Developer",
@@ -57,14 +63,13 @@ export const siteMetadata: SiteMetadata = {
    */
   author: {
     name: "Ehsan Kazemi",
-    url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ehsan-kazemi.ir",
+    url: siteUrl,
   },
 
   /**
    * Base URL of your website (used for canonical URLs and Open Graph).
-   * Set NEXT_PUBLIC_SITE_URL in your environment (e.g. .env.local) to override the default.
    */
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ehsan-kazemi.ir",
+  siteUrl,
 
   /**
    * Social media handles
@@ -159,7 +164,9 @@ export const metadata: Metadata = {
     }),
   },
   twitter: {
-    card: "summary_large_image",
+    // A "summary_large_image" card crops a square icon badly. Use the compact "summary"
+    // card for the custom 512×512 image, and the large card for the generated OG image.
+    card: siteMetadata.ogImage ? "summary" : "summary_large_image",
     title: siteMetadata.title,
     description: siteMetadata.description,
     creator: siteMetadata.social.twitter,

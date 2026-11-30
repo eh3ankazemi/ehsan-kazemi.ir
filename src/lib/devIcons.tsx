@@ -7,21 +7,29 @@ import { normalizeTechName } from "@/lib/utils"
  * DevIcon falls back to FiCpu automatically if the SVG file does not exist.
  * The idea is to handle common abbreviations and variations that DevIcon does not recognize,
  * while still allowing for flexible input and gracefully resolving to a default icon when necessary.
+ *
+ * Note on C-family names: normalizeTechName() now turns "C++" into "cpp" and "C#" into
+ * "csharp", so a plain "c" is really the C language. The old `c: "c-sharp"` entry (a
+ * workaround for "C#" collapsing to "c") showed the C# logo for C and C++ projects.
  */
 const iconExceptions: Record<string, string> = {
   ts: "typescript",
   js: "javascript",
   react: "reactjs",
+  "react-js": "reactjs",
   "react-native": "reactjs",
   reactnative: "reactjs",
   next: "nextjs",
+  "next-js": "nextjs",
   nuxt: "nuxtjs",
+  "nuxt-js": "nuxtjs",
   node: "nodejs",
   "node-js": "nodejs",
+  "express-js": "express",
   tailwind: "tailwindcss",
   springboot: "spring",
   "spring-boot": "spring",
-  c: "c-sharp",
+  cpp: "cplusplus",
   csharp: "c-sharp",
   flask: "flask-dark",
   github: "github-dark",
@@ -29,6 +37,7 @@ const iconExceptions: Record<string, string> = {
   "aws-iot": "aws",
   awsiot: "aws",
   vue: "vuejs",
+  "vue-js": "vuejs",
   go: "golang",
   html: "html5",
   postgres: "postgresql",
@@ -48,6 +57,9 @@ const iconExceptions: Record<string, string> = {
  */
 export function techToIcon(techName: string, iconClassName?: string) {
   const normalized = normalizeTechName(techName)
-  const iconName = iconExceptions[normalized] ?? normalized
+  // hasOwn avoids picking up inherited keys such as "constructor" from Object.prototype.
+  const iconName = Object.hasOwn(iconExceptions, normalized)
+    ? iconExceptions[normalized]
+    : normalized
   return <DevIcon name={iconName} iconClassName={iconClassName} />
 }

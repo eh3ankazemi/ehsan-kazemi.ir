@@ -1,11 +1,50 @@
 "use client"
 
 import Link from "next/link"
-import { FaUsers, FaUserTie, FaClock, FaGithub, FaBook } from "react-icons/fa"
+import { FaBook, FaClock, FaGithub, FaUsers, FaUserTie } from "react-icons/fa"
+
 import { useTranslation } from "@/hooks/useTranslation"
+import { cn } from "@/lib/utils"
 import type { ProjectFrontmatter } from "@/lib/schemas"
 import type { LocalizedDuration } from "@/lib/utils"
+import type { ComponentType } from "react"
 
+const chipClass = cn(
+  "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm",
+  "border border-gray-200 bg-white text-gray-700",
+  "dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+)
+
+const linkClass = cn(
+  chipClass,
+  "font-medium transition-colors duration-200",
+  "hover:border-accent-500/60 hover:text-accent-600 dark:hover:text-accent-400",
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+)
+
+/** Icon + "label value" chip. */
+function InfoChip({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: ComponentType<{ className?: string }>
+  label: string
+  value: string | number
+}) {
+  return (
+    <div className={chipClass}>
+      <Icon className="h-3.5 w-3.5 text-accent-600 dark:text-accent-400" aria-hidden />
+      <span>
+        <strong className="font-semibold">{label}</strong> {value}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Project metadata row: team size, role, duration and links to the repository / live paper.
+ */
 export function MetadataLink({
   frontmatter,
   duration,
@@ -14,54 +53,46 @@ export function MetadataLink({
   duration: LocalizedDuration
 }) {
   const t = useTranslation()
+
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        {frontmatter.teamSize && (
-          <div className="flex items-center gap-2 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 px-3 py-1 rounded-full text-sm">
-            <FaUsers className="w-4 h-4" />
-            <span>
-              <strong>{t.project.team}</strong> {frontmatter.teamSize}
-            </span>
-          </div>
-        )}
-        {frontmatter.role && (
-          <div className="flex items-center gap-2 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200 px-3 py-1 rounded-full text-sm">
-            <FaUserTie className="w-4 h-4" />
-            <span>
-              <strong>{t.project.role}</strong> {frontmatter.role}
-            </span>
-          </div>
-        )}
-        <div className="flex items-center gap-2 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 px-3 py-1 rounded-full text-sm">
-          <FaClock className="w-4 h-4" />
-          <span>
-            <strong>{t.project.duration}</strong> {t.isRTL ? duration.fa : duration.en}
-          </span>
-        </div>
-        {frontmatter.githubUrl && (
-          <Link
-            href={frontmatter.githubUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-            className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 px-3 py-1 rounded-full text-sm transition"
-          >
-            <FaGithub className="w-4 h-4" />
-            <span>{t.project.viewgit}</span>
-          </Link>
-        )}
-        {frontmatter.paperUrl && (
-          <Link
-            href={frontmatter.paperUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-            className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 px-3 py-1 rounded-full text-sm transition"
-          >
-            <FaBook className="w-4 h-4" />
-            <span>{t.project.view}</span>
-          </Link>
-        )}
-      </div>
-    </>
+    <div className="mb-6 flex flex-wrap items-center gap-2.5">
+      {frontmatter.teamSize && (
+        <InfoChip icon={FaUsers} label={t.project.team} value={frontmatter.teamSize} />
+      )}
+
+      {frontmatter.role && (
+        <InfoChip icon={FaUserTie} label={t.project.role} value={frontmatter.role} />
+      )}
+
+      <InfoChip
+        icon={FaClock}
+        label={t.project.duration}
+        value={t.isRTL ? duration.fa : duration.en}
+      />
+
+      {frontmatter.githubUrl && (
+        <Link
+          href={frontmatter.githubUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+          className={linkClass}
+        >
+          <FaGithub className="h-3.5 w-3.5" aria-hidden />
+          <span>{t.project.viewgit}</span>
+        </Link>
+      )}
+
+      {frontmatter.paperUrl && (
+        <Link
+          href={frontmatter.paperUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+          className={linkClass}
+        >
+          <FaBook className="h-3.5 w-3.5" aria-hidden />
+          <span>{t.project.view}</span>
+        </Link>
+      )}
+    </div>
   )
 }

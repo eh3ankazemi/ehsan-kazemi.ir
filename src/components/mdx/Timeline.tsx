@@ -2,29 +2,26 @@
 
 import { motion } from "framer-motion"
 import React from "react"
-import { FaMapMarkerAlt, FaCalendarAlt } from "react-icons/fa"
+import { FaCalendarAlt, FaMapMarkerAlt } from "react-icons/fa"
 
 const container = {
   hidden: { opacity: 1 },
   show: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.3,
-    },
+    transition: { staggerChildren: 0.12 },
   },
 }
 
 /**
- * Timeline component that wraps around timeline items.
- * @param children - The timeline items to be displayed, i.e., job positions, promotions, roles within a company.
- * @constructor
+ * Vertical timeline. The line sits on the inline-start edge, so it follows the page direction.
+ * @param children - Timeline items, e.g. job positions, promotions, roles within a company.
  */
 export function Timeline({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
       role="list"
       aria-label="Work history timeline"
-      className="relative border-l-2 border-gray-300 dark:border-gray-700 ml-2 sm:ml-4 max-w-4xl w-full"
+      className="relative ms-2 w-full max-w-4xl border-s-2 border-gray-200 dark:border-gray-800 sm:ms-4"
       variants={container}
       initial="hidden"
       whileInView="show"
@@ -43,45 +40,52 @@ interface TimelineItemProps {
 }
 
 /**
- * TimelineItem component that represents a single item in the timeline, i.e., a single role within a company.
- * @param title the title of the role
- * @param duration the duration of the role, e.g., "Jan 2020 - Present"
- * @param location the location of the role, e.g., "New York, NY"
- * @param children the content of the role, e.g., bulleted list of responsibilities
- * @constructor
+ * A single timeline entry, e.g. one role within a company.
+ * @param title - Title of the role
+ * @param duration - Duration of the role, e.g. "Jan 2020 - Present"
+ * @param location - Location of the role, e.g. "New York, NY"
+ * @param children - Content of the role, e.g. a bulleted list of responsibilities
  */
 export function TimelineItem({ title, duration, location, children }: TimelineItemProps) {
   return (
     <motion.div
       role="listitem"
       variants={{
-        hidden: { opacity: 0, y: 50 },
+        hidden: { opacity: 0, y: 20 },
         show: { opacity: 1, y: 0 },
       }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="relative mb-6 pl-6 sm:pl-10"
+      transition={{ duration: 0.45, ease: "easeOut" }}
+      className="relative mb-6 ps-6 sm:ps-10"
     >
-      <motion.div
-        className="absolute -left-2.25 top-5 w-4.5 h-4.5 bg-accent-500 dark:bg-accent-400 rounded-full border-2 border-white dark:border-gray-900 shadow-sm"
+      {/* Dot, centered on the line */}
+      <motion.span
+        aria-hidden
+        className="absolute -start-2.5 top-6 h-4.5 w-4.5 rounded-full border-2 border-white bg-accent-500 shadow-sm dark:border-gray-950 dark:bg-accent-400"
         initial={{ scale: 0 }}
         whileInView={{ scale: 1 }}
         viewport={{ once: true }}
         transition={{ type: "spring", stiffness: 300, damping: 20 }}
       />
 
-      <div className="rounded-xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-800/40 p-4 sm:p-5">
-        <h3 className="mt-0 text-lg sm:text-xl font-semibold mb-2 leading-snug">{title}</h3>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-gray-500 dark:text-gray-400 mb-3">
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900/60 sm:p-5">
+        <h3 className="mb-2 mt-0 text-lg font-bold leading-snug text-gray-900 dark:text-white sm:text-xl">
+          {title}
+        </h3>
+
+        <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
           <span className="flex items-center gap-1.5">
-            <FaCalendarAlt className="w-3.5 h-3.5 shrink-0" />
+            <FaCalendarAlt className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>{duration}</span>
           </span>
           <span className="flex items-center gap-1.5">
-            <FaMapMarkerAlt className="w-3.5 h-3.5 shrink-0" />
+            <FaMapMarkerAlt className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>{location}</span>
           </span>
         </div>
-        <div className="text-gray-700 dark:text-gray-300 text-sm sm:text-base">{children}</div>
+
+        <div className="text-sm leading-7 text-gray-700 dark:text-gray-300 sm:text-base">
+          {children}
+        </div>
       </div>
     </motion.div>
   )

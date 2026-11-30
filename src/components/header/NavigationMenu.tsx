@@ -1,14 +1,20 @@
 "use client"
 
+import { motion } from "framer-motion"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo } from "react"
+
 import { useTranslation } from "@/hooks/useTranslation"
 import { cn } from "@/lib/utils"
 
+const isPathActive = (pathname: string, path: string) =>
+  path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`)
+
 /**
- * NavigationMenu component that displays a horizontal navigation menu.
- * This component is to be used in the header of the application on desktop devices.
+ * Horizontal segmented navigation for desktop.
+ * The active "pill" is a shared-layout element (layoutId), so it glides between items of any
+ * width and in any text direction without manual offset math.
  */
 export default function NavigationMenu() {
   const t = useTranslation()
@@ -25,68 +31,45 @@ export default function NavigationMenu() {
     [t]
   )
 
-  const getActiveIndex = (p: string) =>
-    navItems.findIndex(({ path }) =>
-      path === "/" ? p === "/" : p === path || p.startsWith(path + "/")
-    )
-
-  const [activeIndex, setActiveIndex] = useState(getActiveIndex(pathname))
-
-  useEffect(() => {
-    setActiveIndex(getActiveIndex(pathname))
-  }, [pathname, navItems])
-
   return (
-    <nav className="hidden md:block absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
+    <nav
+      aria-label="Primary navigation"
+      className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block"
+    >
       <ul
         className={cn(
-          "flex items-center justify-center gap-0.5",
-          "border border-gray-300 dark:border-gray-700",
-          "bg-white/80 dark:bg-black/80",
-          "rounded-full px-1.5 py-1.5 relative",
-          "shadow-lg backdrop-blur-sm",
-          "hover:shadow-xl transition-shadow duration-300 min-h-0"
+          "flex items-center gap-1 rounded-full p-1",
+          "border border-gray-200 bg-white/80 shadow-sm backdrop-blur-sm",
+          "dark:border-gray-800 dark:bg-zinc-900/80"
         )}
       >
-        <div
-          className={cn(
-            "absolute top-0 left-0 h-full transition-all duration-300 ease-in-out pointer-events-none z-0 flex",
-            "bg-accent-500/10 dark:bg-accent-500/10"
-          )}
-          style={{
-            width: `calc((100% - ${(navItems.length - 1) * 0.12}rem) / ${navItems.length})`,
-            transform: t.isRTL
-              ? `translateX(calc(${navItems.length - 1 - activeIndex} * (100% + 0.125rem)))`
-              : `translateX(calc(${activeIndex} * (100% + 0.125rem)))`,
-            border: "2px solid var(--accent-500)",
-            borderRadius: "9999px",
-            boxShadow: "0 2 12px color-mix(in srgb, var(--accent-500) 30%, transparent)",
-            opacity: activeIndex === -1 ? 0 : 1,
-          }}
-        />
-        {navItems.map(({ name, path }, idx) => {
-          const isActive =
-            path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/")
+        {navItems.map(({ name, path }) => {
+          const isActive = isPathActive(pathname, path)
 
           return (
-            <li key={path} className="relative z-10 flex justify-center items-center">
+            <li key={path}>
               <Link
                 href={path}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative flex items-center justify-center px-3 py-1.5 rounded-full text-[15px]",
-                  "font-medium text-center transition-all duration-200 focus:outline-none focus-visible:outline-none",
-                  "min-w-18 text-ellipsis whitespace-nowrap overflow-hidden select-none active:scale-95",
+                  "relative block select-none whitespace-nowrap rounded-full px-4 py-1.5 text-[15px] font-medium",
+                  "transition-colors duration-200",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500",
                   isActive
-                    ? "text-accent-600 dark:text-accent-400 font-semibold"
-                    : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-gray-800/50"
+                    ? "font-semibold text-accent-700 dark:text-accent-300"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800/60 dark:hover:text-white"
                 )}
-                tabIndex={0}
               >
-                {name}
+                {isActive && (
+                  <motion.span
+                    layoutId="desktop-nav-pill"
+                    aria-hidden
+                    className="absolute inset-0 rounded-full bg-accent-500/10 ring-1 ring-inset ring-accent-500/40"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
+                )}
+                <span className="relative z-10">{name}</span>
               </Link>
-
-              {idx < navItems.length - 1 && <span className="mx-0.5 h-5 w-px" aria-hidden="true" />}
             </li>
           )
         })}

@@ -99,6 +99,9 @@ export const footerConfig = {
   },
 }
 
+/** Every key of `footerConfig.socialLinks` (github, linkedin, …). */
+export type SocialPlatform = keyof typeof footerConfig.socialLinks
+
 // USERS DO NOT NEED TO MODIFY BELOW THIS LINE
 // YOU CAN, HOWEVER, EXTEND THE ICON MAPS IF NEEDED
 
@@ -121,7 +124,7 @@ export const factIconMap: Record<string, IconType> = {
  * This is used internally by the Footer component - users don't need to modify this
  */
 export const socialIconMap: Record<
-  keyof typeof footerConfig.socialLinks,
+  SocialPlatform,
   { icon: IconType; label: string; hoverClass: string }
 > = {
   github: {
@@ -142,8 +145,11 @@ export const socialIconMap: Record<
   instagram: {
     icon: FaInstagram,
     label: "Instagram",
+    // Tailwind v4 name for gradients is bg-linear-to-*. The old class also listed
+    // hover:text-[#E1306C] *and* hover:text-white; only one text color can win, so the
+    // pink one (which was invisible on the pink gradient anyway) is gone.
     hoverClass:
-      "hover:text-[#E1306C] hover:bg-gradient-to-br hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:text-white",
+      "hover:text-white hover:bg-linear-to-br hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF]",
   },
   twitter: {
     icon: FaXTwitter,

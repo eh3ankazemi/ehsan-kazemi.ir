@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
+import type { Language } from "@/lib/locale"
 import type { BlogPostProps, ProjectProps, WorkItemProps } from "@/lib/types"
 
 /**
@@ -16,60 +17,64 @@ export function cn(...inputs: ClassValue[]) {
  */
 export function getInitials(name: string): string {
   return name
-    .split(" ")
+    .split(/\s+/)
+    .filter(Boolean)
     .map(word => word[0])
     .join("")
     .toUpperCase()
 }
+
+/** Parses a date-ish value into a timestamp; invalid or empty values become 0 so sorting stays stable. */
+function toTime(value: string | undefined): number {
+  const time = new Date(value || "").getTime()
+  return Number.isNaN(time) ? 0 : time
+}
+
+export type LocalizedDuration = {
+  en: string
+  fa: string
+}
+
+// "fa-IR-u-ca-gregory" keeps the *Gregorian* calendar. Plain "fa-IR" uses the Persian (Jalali)
+// calendar, which printed Jalali month names next to Gregorian years (e.g. "2024-01" -> "دی 2024").
+const MONTH_FORMATTERS: Record<Language, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat("en-US", { month: "short" }),
+  fa: new Intl.DateTimeFormat("fa-IR-u-ca-gregory", { month: "short" }),
+}
+
+const FA_NUMBER = new Intl.NumberFormat("fa-IR", { useGrouping: false })
 
 /**
  * Formats a duration given start and end dates.
  * Can be used for work experience or project durations.
  * @param start - the start date in "YYYY-MM" format
  * @param end - the end date in "YYYY-MM" format or "Present"
- * @returns formatted duration string
+ * @returns formatted duration string in English and Persian
  */
-export type LocalizedDuration = {
-  en: string
-  fa: string
-}
-
 export function formatDuration(start: string, end: string): LocalizedDuration {
   const [startYear, startMonth] = start.split("-")
-  const [endYear, endMonth] = end === "Present" ? ["", ""] : end.split("-")
+  const isPresent = end === "Present"
+  const [endYear, endMonth] = isPresent ? ["", ""] : end.split("-")
 
-  const formatMonth = (month: string) => {
-    const date = new Date(2000, parseInt(month) - 1)
-    return {
-      en: date.toLocaleDateString("en-US", { month: "short" }),
-      fa: date.toLocaleDateString("fa-IR", { month: "short" }),
-    }
-  }
+  const monthName = (month: string, language: Language) =>
+    MONTH_FORMATTERS[language].format(new Date(2000, parseInt(month, 10) - 1, 1))
 
-  if (end === "Present") {
-    return {
-      en: `${formatMonth(startMonth).en} ${startYear} – Present`,
-      fa: `${formatMonth(startMonth).fa} ${startYear} – اکنون`,
-    }
-  }
+  const yearText = (year: string, language: Language) =>
+    language === "fa" ? FA_NUMBER.format(Number(year)) : year
 
-  if (start === end) {
-    return {
-      en: `${formatMonth(startMonth).en} ${startYear}`,
-      fa: `${formatMonth(startMonth).fa} ${startYear}`,
+  const build = (language: Language): string => {
+    const from = `${monthName(startMonth, language)} ${yearText(startYear, language)}`
+
+    if (isPresent) return `${from} – ${language === "fa" ? "اکنون" : "Present"}`
+    if (start === end) return from
+
+    if (startYear === endYear) {
+      return `${monthName(startMonth, language)} – ${monthName(endMonth, language)} ${yearText(startYear, language)}`
     }
+    return `${from} – ${monthName(endMonth, language)} ${yearText(endYear, language)}`
   }
 
-  if (startYear === endYear) {
-    return {
-      en: `${formatMonth(startMonth).en} – ${formatMonth(endMonth).en} ${startYear}`,
-      fa: `${formatMonth(startMonth).fa} – ${formatMonth(endMonth).fa} ${startYear}`,
-    }
-  }
-  return {
-    en: `${formatMonth(startMonth).en} ${startYear} – ${formatMonth(endMonth).en} ${endYear}`,
-    fa: `${formatMonth(startMonth).fa} ${startYear} – ${formatMonth(endMonth).fa} ${endYear}`,
-  }
+  return { en: build("en"), fa: build("fa") }
 }
 
 /**
@@ -78,14 +83,13 @@ export function formatDuration(start: string, end: string): LocalizedDuration {
  * @param end - End date string or "Present"
  * @returns Formatted duration (e.g., "2 yrs 3 mos", "6 mos", "1 yr")
  */
-export function calculateDuration(start: string, end: string, locale: "en" | "fa" = "en"): string {
+export function calculateDuration(start: string, end: string, locale: Language = "en"): string {
   const parseDate = (dateStr: string): Date => {
     // Handle "Present" or similar
     if (dateStr.toLowerCase().includes("present") || dateStr.toLowerCase().includes("current")) {
       return new Date()
     }
 
-    // Try parsing common formats
     // Format: "Jan 2020", "January 2020"
     const monthYearMatch = dateStr.match(/^([A-Za-z]+)\s+(\d{4})$/)
     if (monthYearMatch) {
@@ -105,22 +109,23 @@ export function calculateDuration(start: string, end: string, locale: "en" | "fa
   const startDate = parseDate(start)
   const endDate = parseDate(end)
 
-  // Calculate difference in months
+  // Unparseable dates would otherwise render "NaN yrs".
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) return ""
+
+  // Calculate difference in months (never negative, even if the dates are swapped)
   const yearDiff = endDate.getFullYear() - startDate.getFullYear()
   const monthDiff = endDate.getMonth() - startDate.getMonth()
-  const totalMonths = yearDiff * 12 + monthDiff
+  const totalMonths = Math.max(0, yearDiff * 12 + monthDiff)
 
   const years = Math.floor(totalMonths / 12)
   const months = totalMonths % 12
 
   if (locale === "fa") {
-    const number = new Intl.NumberFormat("fa-IR")
+    if (years === 0 && months === 0) return `${FA_NUMBER.format(1)} ماه`
+    if (years === 0) return `${FA_NUMBER.format(months)} ماه`
+    if (months === 0) return `${FA_NUMBER.format(years)} سال`
 
-    if (years === 0 && months === 0) return `${number.format(1)} ماه`
-    if (years === 0) return `${number.format(months)} ماه`
-    if (months === 0) return `${number.format(years)} سال`
-
-    return `${number.format(years)} سال ${number.format(months)} ماه`
+    return `${FA_NUMBER.format(years)} سال ${FA_NUMBER.format(months)} ماه`
   }
 
   if (years === 0 && months === 0) {
@@ -149,13 +154,17 @@ export function escapeXml(str: string): string {
 }
 
 /**
- * Normalizes a technology name by converting it to lowercase, replacing spaces and special
- * characters with hyphens, and removing any non-alphanumeric characters except hyphens.
+ * Normalizes a technology name into a slug: lowercase, words joined by hyphens,
+ * everything except a-z, 0-9 and hyphens removed.
+ * "C++" becomes "cpp" and "#" becomes "sharp" *before* symbols are stripped, so
+ * "C", "C++" and "C#" no longer all collapse into "c".
  */
 export function normalizeTechName(techName: string): string {
   return techName
     .toLowerCase()
     .trim()
+    .replace(/\+\+/g, "pp")
+    .replace(/#/g, "sharp")
     .replace(/\s+/g, "-")
     .replace(/[._]/g, "-")
     .replace(/[^a-z0-9-]/g, "")
@@ -167,10 +176,11 @@ export function normalizeTechName(techName: string): string {
  * Calculates estimated reading time for a block of text.
  * Assumes an average reading speed of 100 words per minute.
  * @param text - Raw text content (e.g., the full MDX file source).
- * @returns Estimated minutes to read, rounded up to the nearest whole minute.
+ * @returns Estimated minutes to read, rounded up, never less than 1.
  */
 export function getReadingTime(text: string): number {
-  return Math.ceil(text.trim().split(/\s+/).length / 100)
+  const words = text.trim().split(/\s+/).filter(Boolean).length
+  return Math.max(1, Math.ceil(words / 100))
 }
 
 /**
@@ -255,20 +265,19 @@ export function getClosestTagPosts(
  */
 export function filterBlogPosts(posts: BlogPostProps[], selectedTags: string[]): BlogPostProps[] {
   if (selectedTags.length === 0) return posts
-  return posts.filter(post => post.tags && selectedTags.some(tag => post.tags!.includes(tag)))
+  return posts.filter(post => post.tags?.some(tag => selectedTags.includes(tag)))
 }
 
 /**
- * Sorts blog posts by date in either ascending or descending order. Posts without a date are treated as the oldest.
+ * Sorts blog posts by date in either ascending or descending order. Posts without a valid date are treated as the oldest.
  * @param posts - Array of blog posts to sort.
  * @param sortOrder - "asc" for oldest to newest, "desc" for newest to oldest.
  * @returns A new array of blog posts sorted by date according to the specified order.
  */
 export function sortBlogPosts(posts: BlogPostProps[], sortOrder: "asc" | "desc"): BlogPostProps[] {
   return [...posts].sort((a, b) => {
-    const dateA = new Date(a.date || "").getTime()
-    const dateB = new Date(b.date || "").getTime()
-    return sortOrder === "asc" ? dateA - dateB : dateB - dateA
+    const diff = toTime(a.date) - toTime(b.date)
+    return sortOrder === "asc" ? diff : -diff
   })
 }
 
@@ -284,7 +293,33 @@ export function filterWorkItems(
   selectedCompanies: string[]
 ): WorkItemProps[] {
   if (selectedCompanies.length === 0) return work
-  return work.filter(item => selectedCompanies.some(c => item.company === c))
+  return work.filter(item => selectedCompanies.includes(item.company))
+}
+
+/**
+ * Shared sorting for anything that has a start / end period (work items and projects).
+ * "newest": items still running ("Present") first, then by end date descending, ties by name.
+ * "oldest": by start date ascending.
+ */
+function sortByPeriod<T>(
+  items: T[],
+  sortOrder: "newest" | "oldest",
+  getPeriod: (item: T) => { start: string; end: string; name: string }
+): T[] {
+  return [...items].sort((a, b) => {
+    const pa = getPeriod(a)
+    const pb = getPeriod(b)
+
+    if (sortOrder === "oldest") return toTime(pa.start) - toTime(pb.start)
+
+    const aIsPresent = pa.end === "Present"
+    const bIsPresent = pb.end === "Present"
+    if (aIsPresent !== bIsPresent) return aIsPresent ? -1 : 1
+    if (aIsPresent) return pa.name.localeCompare(pb.name)
+
+    const endDiff = toTime(pb.end) - toTime(pa.end)
+    return endDiff !== 0 ? endDiff : pa.name.localeCompare(pb.name)
+  })
 }
 
 /**
@@ -297,19 +332,11 @@ export function sortWorkItems(
   work: WorkItemProps[],
   sortOrder: "newest" | "oldest"
 ): WorkItemProps[] {
-  return [...work].sort((a, b) => {
-    if (sortOrder === "newest") {
-      const aIsPresent = a.end === "Present"
-      const bIsPresent = b.end === "Present"
-      if (aIsPresent && !bIsPresent) return -1
-      if (!aIsPresent && bIsPresent) return 1
-      if (aIsPresent && bIsPresent) return a.company.localeCompare(b.company)
-      const endDiff = new Date(b.end || "").getTime() - new Date(a.end || "").getTime()
-      if (endDiff !== 0) return endDiff
-      return a.company.localeCompare(b.company)
-    }
-    return new Date(a.start || "").getTime() - new Date(b.start || "").getTime()
-  })
+  return sortByPeriod(work, sortOrder, item => ({
+    start: item.start,
+    end: item.end,
+    name: item.company,
+  }))
 }
 
 /**
@@ -324,8 +351,8 @@ export function filterProjects(
   selectedTechStack: string[]
 ): ProjectProps[] {
   if (selectedTechStack.length === 0) return projects
-  return projects.filter(
-    project => project.techStack && selectedTechStack.some(tech => project.techStack.includes(tech))
+  return projects.filter(project =>
+    selectedTechStack.some(tech => project.techStack?.includes(tech))
   )
 }
 
@@ -339,24 +366,17 @@ export function sortProjects(
   projects: ProjectProps[],
   sortOrder: "newest" | "oldest"
 ): ProjectProps[] {
-  return [...projects].sort((a, b) => {
-    if (sortOrder === "newest") {
-      const aIsPresent = a.endDate === "Present"
-      const bIsPresent = b.endDate === "Present"
-      if (aIsPresent && !bIsPresent) return -1
-      if (!aIsPresent && bIsPresent) return 1
-      if (aIsPresent && bIsPresent) return a.title.localeCompare(b.title)
-      const endDiff = new Date(b.endDate || "").getTime() - new Date(a.endDate || "").getTime()
-      if (endDiff !== 0) return endDiff
-      return a.title.localeCompare(b.title)
-    }
-    return new Date(a.startDate || "").getTime() - new Date(b.startDate || "").getTime()
-  })
+  return sortByPeriod(projects, sortOrder, project => ({
+    start: project.startDate,
+    end: project.endDate,
+    name: project.title,
+  }))
 }
 
 /**
  * Paginates an array of items based on the current page and page size.
  * Returns the items for the current page and the total number of pages.
+ * Invalid input (page < 1, NaN, page size < 1) is clamped instead of returning odd slices.
  * @param items - The array of items to paginate.
  * @param page - The current page number (1-based index).
  * @param pageSize - The number of items to display per page.
@@ -367,9 +387,11 @@ export function paginateItems<T>(
   page: number,
   pageSize: number
 ): { items: T[]; totalPages: number } {
-  const totalPages = Math.ceil(items.length / pageSize)
-  const start = (page - 1) * pageSize
-  return { items: items.slice(start, start + pageSize), totalPages }
+  const safePageSize = Math.max(1, Math.floor(pageSize) || 1)
+  const safePage = Math.max(1, Math.floor(page) || 1)
+  const totalPages = Math.ceil(items.length / safePageSize)
+  const start = (safePage - 1) * safePageSize
+  return { items: items.slice(start, start + safePageSize), totalPages }
 }
 
 /** Builds alphabetized filter options with counts from a collection. */

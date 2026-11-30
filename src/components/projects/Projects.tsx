@@ -33,116 +33,102 @@ export default function Projects({
   const pageParam = searchParams.get("page")
 
   const currentPage = Number(pageParam) || 1
-
   const sortOrder: "newest" | "oldest" = sortParam === "oldest" ? "oldest" : "newest"
 
+  // Applied technologies (from the URL)
   const selectedTechStack = useMemo(() => {
     if (!techParam) return []
 
     return techParam
       .split(",")
-      .map(t => t.trim())
+      .map(tech => tech.trim())
       .filter(Boolean)
   }, [techParam])
 
+  // Draft selection (chosen in the dropdown, not applied yet)
   const [techDrafts, setTechDrafts] = useState(selectedTechStack)
 
   useEffect(() => {
     setTechDrafts(selectedTechStack)
   }, [selectedTechStack])
 
-  const filteredProjects = useMemo(() => {
-    return sortProjects(filterProjects(projects, selectedTechStack), sortOrder)
-  }, [projects, selectedTechStack, sortOrder])
+  // Projects in the current language only
+  const languageProjects = useMemo(
+    () => projects.filter(project => project.fa === t.isRTL),
+    [projects, t.isRTL]
+  )
 
   const projectsForLanguage = useMemo(
-    () => filteredProjects.filter(project => project.fa === t.isRTL),
-    [filteredProjects, t.isRTL]
+    () => sortProjects(filterProjects(languageProjects, selectedTechStack), sortOrder),
+    [languageProjects, selectedTechStack, sortOrder]
   )
+
   const { items: paginatedProjects, totalPages } = useMemo(
     () => paginateItems(projectsForLanguage, currentPage, PROJECTS_PAGE_SIZE),
     [currentPage, projectsForLanguage]
   )
+
   const techOptions = useMemo(
-    () =>
-      getFilterOptions(
-        projects.filter(project => project.fa === t.isRTL),
-        project => project.techStack
-      ),
-    [projects, t.isRTL]
+    () => getFilterOptions(languageProjects, project => project.techStack),
+    [languageProjects]
   )
 
   if (currentPage < 1 || (totalPages > 0 && currentPage > totalPages)) {
     return <ProjectsNotFound />
   }
 
-  const handleToggleTech = (tech: string) => {
-    setTechDrafts(prev => (prev.includes(tech) ? prev.filter(t => t !== tech) : [...prev, tech]))
-  }
-
-  const handleApplyFilters = () => {
+  /** Updates the URL query. Any filter/sort change resets pagination. */
+  const updateQuery = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString())
 
-    if (techDrafts.length) {
-      params.set("tech", techDrafts.join(","))
-    } else {
-      params.delete("tech")
-    }
-
+    mutate(params)
     params.delete("page")
 
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
+    const query = params.toString()
+
+    router.replace(query ? `${baseUrl}?${query}` : baseUrl, { scroll: false })
+  }
+
+  const applyTech = (techs: string[]) => {
+    updateQuery(params => {
+      if (techs.length) {
+        params.set("tech", techs.join(","))
+      } else {
+        params.delete("tech")
+      }
     })
   }
+
+  const handleToggleTech = (tech: string) => {
+    setTechDrafts(prev =>
+      prev.includes(tech) ? prev.filter(item => item !== tech) : [...prev, tech]
+    )
+  }
+
+  const handleApplyFilters = () => applyTech(techDrafts)
 
   const handleClearFilters = () => {
     setTechDrafts([])
-
-    const params = new URLSearchParams(searchParams.toString())
-
-    params.delete("tech")
-    params.delete("page")
-
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
-    })
-  }
-
-  const handleSortChange = (order: "newest" | "oldest" | "asc" | "desc") => {
-    const params = new URLSearchParams(searchParams.toString())
-
-    params.set("sort", order)
-    params.delete("page")
-
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
-    })
+    applyTech([])
   }
 
   const handleRemoveTech = (tech: string) => {
     const updated = selectedTechStack.filter(selectedTech => selectedTech !== tech)
 
     setTechDrafts(updated)
+    applyTech(updated)
+  }
 
-    const params = new URLSearchParams(searchParams.toString())
+  const handleSortChange = (order: "newest" | "oldest" | "asc" | "desc") => {
+    const value = order === "oldest" || order === "asc" ? "oldest" : "newest"
 
-    if (updated.length) {
-      params.set("tech", updated.join(","))
-    } else {
-      params.delete("tech")
-    }
-
-    params.delete("page")
-
-    router.replace(`${baseUrl}${params.toString() ? `?${params.toString()}` : ""}`, {
-      scroll: false,
-    })
+    updateQuery(params => params.set("sort", value))
   }
 
   return (
     <section className="mx-auto max-w-4xl px-4">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      {/* Toolbar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-5 dark:border-gray-800">
         <Suspense fallback={null}>
           <FilterDropdown
             items={techOptions}
@@ -160,14 +146,8 @@ export default function Projects({
             sortOrder={sortOrder}
             onChange={handleSortChange}
             options={[
-              {
-                label: t.filter.newest,
-                value: "newest",
-              },
-              {
-                label: t.filter.oldest,
-                value: "oldest",
-              },
+              { label: t.filter.newest, value: "newest" },
+              { label: t.filter.oldest, value: "oldest" },
             ]}
           />
         </Suspense>

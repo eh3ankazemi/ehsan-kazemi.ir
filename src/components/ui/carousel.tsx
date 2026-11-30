@@ -5,6 +5,7 @@ import * as React from "react"
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa"
 
 import { Button } from "@/components/ui/button"
+import { useTranslation } from "@/hooks/useTranslation"
 import { cn } from "@/lib/utils"
 
 type CarouselApi = UseEmblaCarouselType[1]
@@ -26,6 +27,7 @@ type CarouselContextProps = {
   scrollNext: () => void
   canScrollPrev: boolean
   canScrollNext: boolean
+  isRTL: boolean
 } & CarouselProps
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null)
@@ -49,8 +51,13 @@ function Carousel({
   children,
   ...props
 }: React.ComponentProps<"div"> & CarouselProps) {
+  const { isRTL } = useTranslation()
+
   const [carouselRef, api] = useEmblaCarousel(
     {
+      // Embla needs to know the reading direction, otherwise swiping and
+      // snapping are mirrored in Persian. Explicit `opts` still win.
+      direction: isRTL ? "rtl" : "ltr",
       ...opts,
       axis: orientation === "horizontal" ? "x" : "y",
     },
@@ -75,15 +82,19 @@ function Carousel({
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "ArrowLeft") {
+      // In RTL "previous" is on the right, so the arrow keys swap.
+      const prevKey = orientation === "vertical" ? "ArrowUp" : isRTL ? "ArrowRight" : "ArrowLeft"
+      const nextKey = orientation === "vertical" ? "ArrowDown" : isRTL ? "ArrowLeft" : "ArrowRight"
+
+      if (event.key === prevKey) {
         event.preventDefault()
         scrollPrev()
-      } else if (event.key === "ArrowRight") {
+      } else if (event.key === nextKey) {
         event.preventDefault()
         scrollNext()
       }
     },
-    [scrollPrev, scrollNext]
+    [orientation, isRTL, scrollPrev, scrollNext]
   )
 
   React.useEffect(() => {
@@ -98,7 +109,8 @@ function Carousel({
     api.on("select", onSelect)
 
     return () => {
-      api?.off("select", onSelect)
+      api.off("reInit", onSelect)
+      api.off("select", onSelect)
     }
   }, [api, onSelect])
 
@@ -113,6 +125,7 @@ function Carousel({
         scrollNext,
         canScrollPrev,
         canScrollNext,
+        isRTL,
       }}
     >
       <div
@@ -135,7 +148,7 @@ function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div ref={carouselRef} className="overflow-hidden" data-slot="carousel-content">
       <div
-        className={cn("flex", orientation === "horizontal" ? "-ml-4" : "-mt-4 flex-col", className)}
+        className={cn("flex", orientation === "horizontal" ? "-ms-4" : "-mt-4 flex-col", className)}
         {...props}
       />
     </div>
@@ -152,7 +165,7 @@ function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="carousel-item"
       className={cn(
         "min-w-0 shrink-0 grow-0 basis-full",
-        orientation === "horizontal" ? "pl-4" : "pt-4",
+        orientation === "horizontal" ? "ps-4" : "pt-4",
         className
       )}
       {...props}
@@ -160,13 +173,20 @@ function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Shared look of the two arrow buttons: a frosted circle that stays readable on any slide.
+const arrowClasses = cn(
+  "absolute z-10 size-9 rounded-full",
+  "border-border bg-background/80 shadow-md backdrop-blur-md",
+  "hover:scale-105 hover:bg-background"
+)
+
 function CarouselPrevious({
   className,
   variant = "outline",
   size = "icon",
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+  const { orientation, scrollPrev, canScrollPrev, isRTL } = useCarousel()
 
   return (
     <Button
@@ -174,9 +194,10 @@ function CarouselPrevious({
       variant={variant}
       size={size}
       className={cn(
-        "absolute size-8 rounded-full",
+        arrowClasses,
+        // Logical offsets: "start" is the right edge in RTL.
         orientation === "horizontal"
-          ? "top-1/2 -left-12 -translate-y-1/2"
+          ? "top-1/2 inset-s-2 -translate-y-1/2 md:-inset-s-12"
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
         className
       )}
@@ -184,7 +205,7 @@ function CarouselPrevious({
       onClick={scrollPrev}
       {...props}
     >
-      <FaArrowLeft />
+      {isRTL ? <FaArrowRight /> : <FaArrowLeft />}
       <span className="sr-only">Previous slide</span>
     </Button>
   )
@@ -196,7 +217,7 @@ function CarouselNext({
   size = "icon",
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel()
+  const { orientation, scrollNext, canScrollNext, isRTL } = useCarousel()
 
   return (
     <Button
@@ -204,9 +225,9 @@ function CarouselNext({
       variant={variant}
       size={size}
       className={cn(
-        "absolute size-8 rounded-full",
+        arrowClasses,
         orientation === "horizontal"
-          ? "top-1/2 -right-12 -translate-y-1/2"
+          ? "top-1/2 inset-e-2 -translate-y-1/2 md:-inset-e-12"
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
         className
       )}
@@ -214,7 +235,7 @@ function CarouselNext({
       onClick={scrollNext}
       {...props}
     >
-      <FaArrowRight />
+      {isRTL ? <FaArrowLeft /> : <FaArrowRight />}
       <span className="sr-only">Next slide</span>
     </Button>
   )

@@ -27,6 +27,9 @@ const schemaId = (fragment: string) => `${siteMetadata.siteUrl}/#${fragment}`
  * Builds the schema.org graph describing the site and its author (WebSite, ItemList,
  * ProfilePage and Person). The "sameAs" property links to social profiles, which helps
  * search engines understand the author's online presence.
+ *
+ * Note: the WebSite node intentionally has no SearchAction. The site has no search feature,
+ * and declaring one in structured data would promise something that does not exist.
  */
 function buildJsonLd(sameAs: string[]) {
   return {
@@ -42,11 +45,6 @@ function buildJsonLd(sameAs: string[]) {
         inLanguage: ["fa-IR", "en-US"],
         publisher: { "@id": schemaId("person") },
         hasPart: { "@id": schemaId("navigation") },
-        potentialAction: {
-          "@type": "SearchAction",
-          target: `${siteMetadata.siteUrl}/?q={search_term_string}`,
-          "query-input": "required name=search_term_string",
-        },
       },
       {
         "@type": "ItemList",
@@ -90,9 +88,8 @@ function buildJsonLd(sameAs: string[]) {
 }
 
 /**
- * Home component that serves as the main landing page for the portfolio.
- * This is accessed at the root URL ("/") of the application.
- * This is a server component wrapper that fetches data and passes it to the client HomeContent component.
+ * Home page, served at the root URL ("/").
+ * A server component that fetches the data and passes it to the client HomeContent component.
  * It also embeds JSON-LD structured data (see `buildJsonLd`) in a script tag for SEO.
  */
 export default async function Home() {

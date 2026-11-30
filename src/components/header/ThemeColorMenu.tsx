@@ -2,6 +2,7 @@
 
 import { motion, type Variants } from "framer-motion"
 import { FaCheck } from "react-icons/fa"
+
 import { themeColors, THEME_OPTIONS } from "@/lib/og-theme"
 import { cn } from "@/lib/utils"
 import type { Theme } from "@/lib/types"
@@ -28,9 +29,8 @@ const swatchVariants: Variants = {
 }
 
 /**
- * Popover menu of accent color swatches, opened by right-clicking or long-pressing
- * the theme toggle button. Highlights the currently active accent color and shows
- * a name tooltip on hover. Animates in on open; disappears immediately on close.
+ * Popover of accent-color swatches, opened by right-click / long-press on the theme toggle
+ * (or the small caret next to it). Highlights the active color and shows its name on hover.
  */
 export default function ThemeColorMenu({ isOpen, activeTheme, onSelect }: ThemeColorMenuProps) {
   if (!isOpen) return null
@@ -40,17 +40,17 @@ export default function ThemeColorMenu({ isOpen, activeTheme, onSelect }: ThemeC
       variants={containerVariants}
       initial="hidden"
       animate="visible"
+      role="menu"
       className={cn(
-        "origin-top-right absolute right-0 mt-2 w-52 left_fa",
-        "bg-white dark:bg-gray-800",
-        "border border-gray-300 dark:border-gray-700",
-        "rounded-lg shadow-xl backdrop-blur-sm",
-        "p-3 z-50"
+        "left_fa absolute right-0 z-50 mt-2 w-52 origin-top-right p-3",
+        "rounded-xl border border-gray-200 bg-white shadow-xl",
+        "dark:border-gray-800 dark:bg-gray-900"
       )}
     >
       <div className="grid grid-cols-5 gap-2">
         {THEME_OPTIONS.map(theme => {
           const isSelected = theme === activeTheme
+
           return (
             <motion.div
               key={theme}
@@ -58,29 +58,32 @@ export default function ThemeColorMenu({ isOpen, activeTheme, onSelect }: ThemeC
               className="group relative flex items-center justify-center"
             >
               <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={isSelected}
                 onClick={() => onSelect(theme)}
                 aria-label={`Switch to ${theme} theme`}
                 className={cn(
-                  "relative w-7 h-7 rounded-full cursor-pointer",
+                  "relative h-7 w-7 cursor-pointer rounded-full",
                   "transition-transform duration-150 hover:scale-110 active:scale-95",
                   "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-                  "focus-visible:ring-accent-500 dark:focus-visible:ring-offset-gray-800",
-                  isSelected && "ring-2 ring-offset-2 ring-gray-400 dark:ring-offset-gray-800"
+                  "focus-visible:ring-accent-500 dark:focus-visible:ring-offset-gray-900",
+                  isSelected && "ring-2 ring-gray-400 ring-offset-2 dark:ring-offset-gray-900"
                 )}
                 style={{ backgroundColor: themeColors[theme].accent }}
               >
                 {isSelected && (
-                  <FaCheck className="absolute inset-0 m-auto w-3 h-3 text-white drop-shadow" />
+                  <FaCheck className="absolute inset-0 m-auto h-3 w-3 text-white drop-shadow" />
                 )}
               </button>
 
               <span
                 className={cn(
-                  "pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 z-10",
+                  "pointer-events-none absolute -top-7 left-1/2 z-10 -translate-x-1/2",
                   "whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium capitalize",
                   "bg-gray-900 text-white dark:bg-gray-700",
-                  "opacity-0 scale-95 transition-all duration-150",
-                  "group-hover:opacity-100 group-hover:scale-100"
+                  "scale-95 opacity-0 transition-all duration-150",
+                  "group-hover:scale-100 group-hover:opacity-100"
                 )}
               >
                 {theme}

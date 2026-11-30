@@ -1,10 +1,13 @@
 "use client"
 
 import { motion } from "framer-motion"
+
 import { cn } from "@/lib/utils"
 
+const BAR_SPRING = { type: "spring", stiffness: 260, damping: 20 } as const
+
 /**
- * A functional component that renders a mobile menu toggle button with an animated hamburger icon.
+ * Hamburger button that morphs into a close icon.
  */
 export default function MobileMenuToggle({
   isOpen,
@@ -16,63 +19,38 @@ export default function MobileMenuToggle({
   return (
     <button
       type="button"
-      className={cn(
-        "md:hidden w-11 h-11 flex items-center justify-center rounded-lg",
-        "bg-gray-100 dark:bg-gray-900",
-        "border border-gray-300 dark:border-gray-700",
-        "hover:bg-gray-200 dark:hover:bg-gray-700",
-        "hover:border-gray-400 dark:hover:border-gray-600",
-        "transition-all duration-200 cursor-pointer",
-        "active:scale-95",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500",
-        "focus-visible:ring-offset-2 dark:focus-visible:ring-offset-black",
-        "shadow-sm hover:shadow-md"
-      )}
+      // Keeps the menu's "click outside" listener from closing and instantly re-opening the menu
       onMouseDown={event => event.stopPropagation()}
       onClick={onToggleAction}
-      onKeyDown={event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault()
-          onToggleAction()
-        }
-      }}
       aria-label={isOpen ? "Close menu" : "Open menu"}
       aria-controls="mobile-navigation"
       aria-expanded={isOpen}
+      className={cn(
+        "flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl md:hidden",
+        "border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
+        "transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-gray-800",
+        "active:scale-95",
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500",
+        "focus-visible:ring-offset-2 dark:focus-visible:ring-offset-black"
+      )}
     >
-      <motion.div
-        animate={{ rotate: isOpen ? 180 : 0 }}
-        transition={{ type: "spring", stiffness: 260, damping: 20 }}
-        className="relative w-6 h-6 flex flex-col items-center justify-center pointer-events-none"
-      >
-        {/* Top bar */}
+      <span className="pointer-events-none relative flex h-6 w-6 items-center justify-center">
         <motion.span
-          animate={{
-            rotate: isOpen ? 45 : 0,
-            y: isOpen ? 0 : -6,
-          }}
-          className="absolute w-5 h-0.5 bg-gray-700 dark:bg-gray-200 rounded-full"
-          transition={{ type: "spring", stiffness: 260, damping: 20 }}
+          animate={{ rotate: isOpen ? 45 : 0, y: isOpen ? 0 : -6 }}
+          transition={BAR_SPRING}
+          className="absolute h-0.5 w-5 rounded-full bg-gray-700 dark:bg-gray-200"
         />
-        {/* Middle bar - fades out */}
         <motion.span
-          animate={{
-            opacity: isOpen ? 0 : 1,
-            scale: isOpen ? 0.5 : 1,
-          }}
-          className="absolute w-5 h-0.5 bg-gray-700 dark:bg-gray-200 rounded-full"
+          animate={{ opacity: isOpen ? 0 : 1, scaleX: isOpen ? 0.3 : 1 }}
           transition={{ duration: 0.15 }}
+          className="absolute h-0.5 w-5 rounded-full bg-gray-700 dark:bg-gray-200"
         />
-        {/* Bottom bar */}
         <motion.span
-          animate={{
-            rotate: isOpen ? -45 : 0,
-            y: isOpen ? 0 : 6,
-          }}
-          className="absolute w-5 h-0.5 bg-gray-700 dark:bg-gray-200 rounded-full"
-          transition={{ type: "spring", stiffness: 260, damping: 20 }}
+          animate={{ rotate: isOpen ? -45 : 0, y: isOpen ? 0 : 6 }}
+          transition={BAR_SPRING}
+          className="absolute h-0.5 w-5 rounded-full bg-gray-700 dark:bg-gray-200"
         />
-      </motion.div>
+      </span>
     </button>
   )
 }
