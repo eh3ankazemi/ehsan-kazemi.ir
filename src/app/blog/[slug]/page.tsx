@@ -1,15 +1,15 @@
-import fs from "fs"
+import { readFile } from "fs/promises"
 import path from "path"
-import { MDXComponents } from "mdx/types"
-import { Metadata } from "next"
+import type { MDXComponents } from "mdx/types"
+import type { Metadata } from "next"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import { compileMDX } from "next-mdx-remote/rsc"
-import { ReactElement } from "react"
+import type { ReactElement } from "react"
 import { FaBookOpen, FaRegCalendarAlt } from "react-icons/fa"
 import rehypeHighlight from "rehype-highlight"
 import rehypeSlug from "rehype-slug"
-import remark_gfm from "remark-gfm"
+import remarkGfm from "remark-gfm"
 import AnimatedArticle from "@/components/AnimatedArticle"
 import BackToPageButton from "@/components/BackToPageButton"
 import BlogTag from "@/components/blog/BlogTag"
@@ -20,20 +20,89 @@ import { CodeBlock } from "@/components/mdx/CodeBlock"
 import { InlineCode } from "@/components/mdx/InlineCode"
 import { siteMetadata } from "@/data/metadata"
 import { getAllBlogPosts } from "@/lib/mdx"
-import { createArticleMetadata } from "@/lib/seo"
+import { contentAlternates, createArticleMetadata } from "@/lib/seo"
 import { pageParams } from "@/lib/types"
 import { getReadingTime } from "@/lib/utils"
+import en from "@/messages/en.json"
+import fa from "@/messages/fa.json"
 import { UrlCheckerProvider } from "@/providers/UrlCheckerProvider"
 import type { BlogPosting, WithContext } from "schema-dts"
 
+const BLOG_DIR = path.join(process.cwd(), "src", "data", "blog")
+
+// Server component: the useTranslation hook is not available here, so read the messages directly.
+const messages = { en, fa }
+
+/** Unknown slugs 404 instead of being rendered on demand (also required for static export). */
+export const dynamicParams = false
+
+type PreProps = {
+  children: ReactElement<{
+    className?: string
+    children: string
+  }>
+}
+
+/** Created once at module load instead of on every request. */
+const mdxComponents: MDXComponents = {
+  pre: ({ children }: PreProps) => {
+    const child = children
+
+    if (child?.props && typeof child.props.className === "string") {
+      return <CodeBlock {...child.props} />
+    }
+
+    return <pre>{children}</pre>
+  },
+
+  code: ({ children, className }) => {
+    // Block-level code is handled by <pre> tags, so we can assume this is inline
+    if (className) {
+      return <code className={className}>{children}</code>
+    }
+
+    return <InlineCode>{children}</InlineCode>
+  },
+
+  Image,
+}
+
+/** Decodes a URL segment; returns it unchanged if it is not valid percent-encoding. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+/**
+ * Formats a "YYYY-MM-DD" date. `timeZone: "UTC"` keeps the day stable: dates are parsed
+ * as UTC midnight, and formatting them in a western timezone would show the previous day.
+ */
+function formatPostDate(date: string, locale: string, month: "short" | "long"): string {
+  return new Date(date).toLocaleDateString(locale, {
+    year: "numeric",
+    month,
+    day: "numeric",
+    timeZone: "UTC",
+  })
+}
+
+async function findPost(rawSlug: string) {
+  const slug = safeDecode(rawSlug)
+  const posts = await getAllBlogPosts()
+  return { posts, post: posts.find(p => p.slug === slug) }
+}
+
 /**
  * Generate static parameters for the blog post pages to be pre-rendered.
+ * Values are returned unencoded: Next.js encodes them when it builds the URL
+ * (the same rule the tag page documents). For plain ASCII slugs there is no difference.
  */
 export async function generateStaticParams() {
   const posts = await getAllBlogPosts()
-  return posts.map(post => ({
-    slug: encodeURIComponent(post.slug),
-  }))
+  return posts.map(post => ({ slug: post.slug }))
 }
 
 /**
@@ -41,12 +110,12 @@ export async function generateStaticParams() {
  */
 export async function generateMetadata(props: { params: pageParams }): Promise<Metadata> {
   const { slug } = await props.params
-  const posts = await getAllBlogPosts()
-  const post = posts.find(p => p.slug === decodeURIComponent(slug))
+  const { post } = await findPost(slug)
 
   if (!post) {
     return {
       title: "Blog Post Not Found",
+      robots: { index: false, follow: false },
     }
   }
 
@@ -66,53 +135,15 @@ export async function generateMetadata(props: { params: pageParams }): Promise<M
  */
 export default async function BlogPostPage(props: { params: pageParams }) {
   const { slug } = await props.params
-  const posts = await getAllBlogPosts()
-  const post = posts.find(p => p.slug === decodeURIComponent(slug))
+  const { posts, post } = await findPost(slug)
   if (!post) return notFound()
 
-  const filePath = path.join(
-    process.cwd(),
-    "src",
-    "data",
-    "blog",
-    `${decodeURIComponent(slug)}.mdx`
-  )
-
-  if (!fs.existsSync(filePath)) {
+  // `post.slug` comes from the list of real MDX files, so it can never point outside BLOG_DIR.
+  let mdxSource: string
+  try {
+    mdxSource = await readFile(path.join(BLOG_DIR, `${post.slug}.mdx`), "utf-8")
+  } catch {
     return notFound()
-  }
-
-  const mdxSource = fs.readFileSync(filePath, "utf-8")
-  const readingTime = getReadingTime(mdxSource)
-
-  type PreProps = {
-    children: ReactElement<{
-      className?: string
-      children: string
-    }>
-  }
-
-  const mdxComponents: MDXComponents = {
-    pre: ({ children }: PreProps) => {
-      const child = children
-
-      if (child?.props && typeof child.props.className === "string") {
-        return <CodeBlock {...child.props} />
-      }
-
-      return <pre>{children}</pre>
-    },
-
-    code: ({ children, className }) => {
-      // Block-level code is handled by <pre> tags, so we can assume this is inline
-      if (className) {
-        return <code className={className}>{children}</code>
-      }
-
-      return <InlineCode>{children}</InlineCode>
-    },
-
-    Image,
   }
 
   const { content } = await compileMDX({
@@ -120,7 +151,7 @@ export default async function BlogPostPage(props: { params: pageParams }) {
     options: {
       parseFrontmatter: true,
       mdxOptions: {
-        remarkPlugins: [remark_gfm],
+        remarkPlugins: [remarkGfm],
         rehypePlugins: [
           rehypeSlug, // Automatically adds IDs to headings
           [rehypeHighlight, { ignoreMissing: true }],
@@ -129,6 +160,22 @@ export default async function BlogPostPage(props: { params: pageParams }) {
     },
     components: mdxComponents,
   })
+
+  const locale = post.fa ? "fa-IR" : "en-US"
+  const t = messages[post.fa ? "fa" : "en"]
+
+  // The list loader already computed this; only fall back if it is missing.
+  const readingTime = post.readingTime ?? getReadingTime(mdxSource)
+  const readingTimeText = `${post.fa ? new Intl.NumberFormat("fa-IR").format(readingTime) : readingTime} ${t.minRead}`
+
+  const url = `${siteMetadata.siteUrl}${contentAlternates("blog", post.slug, post.fa).canonical}`
+  const person = {
+    "@type": "Person" as const,
+    // Same id as the Person in the home page's JSON-LD, so search engines link the two.
+    "@id": `${siteMetadata.siteUrl}/#person`,
+    name: t.homeIntro.name,
+    url: siteMetadata.siteUrl,
+  }
 
   const jsonLd: WithContext<BlogPosting> = {
     "@context": "https://schema.org",
@@ -140,28 +187,21 @@ export default async function BlogPostPage(props: { params: pageParams }) {
     }),
     inLanguage: post.fa ? "fa-IR" : "en",
     datePublished: new Date(post.date).toISOString(),
-    url: `${siteMetadata.siteUrl}/blog/${post.slug}`,
+    url,
+    mainEntityOfPage: url,
     ...(post.tags && post.tags.length > 0 && { keywords: post.tags.join(", ") }),
-    author: {
-      "@type": "Person",
-      name: "احسان کاظمی",
-      url: siteMetadata.siteUrl,
-    },
-    publisher: {
-      "@type": "Person",
-      name: "احسان کاظمی",
-      url: siteMetadata.siteUrl,
-    },
+    author: person,
+    publisher: person,
   }
 
-  const locale = post.fa ? "fa-IR" : "en-US"
-  const headerSubtitle = `${post.fa ? "وبلاگ احسان کاظمی" : "Ehsan Kazemi's Blog"} · ${new Date(
-    post.date
-  ).toLocaleDateString(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  })}`
+  const headerSubtitle = `${post.fa ? "وبلاگ احسان کاظمی" : "Ehsan Kazemi's Blog"} · ${formatPostDate(
+    post.date,
+    locale,
+    "short"
+  )}`
+
+  const metaChip =
+    "flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 dark:bg-gray-800"
 
   return (
     <>
@@ -173,38 +213,46 @@ export default async function BlogPostPage(props: { params: pageParams }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
         <BackToPageButton pageUrl="/blog" />
-        <h1 className="text-3xl font-bold mb-4 text-center">{post.title}</h1>
-        <div className="flex items-center gap-4 text-gray-500 mb-8">
-          <span className="flex items-center gap-1.5">
-            <FaRegCalendarAlt className="shrink-0" />
-            {new Date(post.date).toLocaleDateString(locale, {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+        <h1 className="mb-5 text-center text-3xl font-black leading-tight md:text-4xl">
+          {post.title}
+        </h1>
+
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+          <span className={metaChip}>
+            <FaRegCalendarAlt
+              className="shrink-0 text-accent-600 dark:text-accent-400"
+              aria-hidden="true"
+            />
+            <time dateTime={post.date}>{formatPostDate(post.date, locale, "long")}</time>
           </span>
-          <span>•</span>
-          <span className="flex items-center gap-1.5">
-            <FaBookOpen className="shrink-0" />
-            {post.fa ? `${readingTime} دقیقه مطالعه` : `${readingTime} min read`}
+          <span className={metaChip}>
+            <FaBookOpen
+              className="shrink-0 text-accent-600 dark:text-accent-400"
+              aria-hidden="true"
+            />
+            {readingTimeText}
           </span>
         </div>
 
         {/* Display current blog post tags */}
-        <div className="flex flex-wrap gap-2 mb-8 mt-2 justify-center items-center text-center">
-          {post.tags &&
-            post.tags.map(tag => (
+        {post.tags && post.tags.length > 0 && (
+          <div className="mb-8 flex flex-wrap items-center justify-center gap-2 text-center">
+            {post.tags.map(tag => (
               <BlogTag key={tag} tag={tag} href={`/blog/tag/${encodeURIComponent(tag)}`} />
             ))}
-        </div>
+          </div>
+        )}
 
         {/* Table of Contents */}
         <TableOfContents />
 
-        <div className="prose dark:prose-invert max-w-full overflow-hidden rtl:text-right">
+        {/* text-start follows the article's own dir. The old `rtl:text-right` also matched
+            English posts on a Persian page, because <html dir="rtl"> is still an ancestor.
+            overflow-x-auto lets wide tables scroll instead of being cut off. */}
+        <div className="prose dark:prose-invert max-w-full overflow-x-auto text-start prose-headings:scroll-mt-24">
           {content}
         </div>
-        <SimilarBlogPosts allPosts={posts} currentPostPlug={slug} maxPosts={3} />
+        <SimilarBlogPosts allPosts={posts} currentPostPlug={post.slug} maxPosts={3} />
       </AnimatedArticle>
     </>
   )

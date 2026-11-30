@@ -1,13 +1,13 @@
 "use client"
 
 import Link from "next/link"
+import type { ComponentType } from "react"
 import { FaBook, FaClock, FaGithub, FaUsers, FaUserTie } from "react-icons/fa"
 
 import { useTranslation } from "@/hooks/useTranslation"
-import { cn } from "@/lib/utils"
 import type { ProjectFrontmatter } from "@/lib/schemas"
+import { cn } from "@/lib/utils"
 import type { LocalizedDuration } from "@/lib/utils"
-import type { ComponentType } from "react"
 
 const chipClass = cn(
   "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm",
@@ -55,7 +55,7 @@ export function MetadataLink({
   const t = useTranslation()
 
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-2.5">
+    <div className="mb-8 flex flex-wrap items-center justify-center gap-2.5">
       {frontmatter.teamSize && (
         <InfoChip icon={FaUsers} label={t.project.team} value={frontmatter.teamSize} />
       )}
