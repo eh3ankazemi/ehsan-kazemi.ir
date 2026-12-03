@@ -55,7 +55,7 @@ export default function LanguageToggleButton() {
         >
           <FaLanguage className="h-5 w-5 text-gray-600 dark:text-gray-300" aria-hidden />
           <span className="text-[9px] font-bold leading-none tracking-wide text-gray-500 dark:text-gray-400">
-            {language.toUpperCase()}
+            {language === "en" ? "فارسی" : "English"}
           </span>
         </motion.span>
       </AnimatePresence>

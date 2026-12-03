@@ -20,7 +20,6 @@ import { createArticleMetadata } from "@/lib/seo"
 import { pageParams, ProjectFrontmatter } from "@/lib/types"
 import { formatDuration } from "@/lib/utils"
 import { UrlCheckerProvider } from "@/providers/UrlCheckerProvider"
-import type { CreativeWork, WithContext } from "schema-dts"
 
 const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".webp", ".png", ".gif", ".svg", ".bmp"]
 
@@ -122,24 +121,63 @@ export default async function ProjectPage(props: { params: pageParams }) {
   const projectImages = await getProjectImages(decodedSlug, frontmatter.title)
   const isPersian = Boolean(post.fa)
 
-  const jsonLd: WithContext<CreativeWork> = {
+  // Project dates are stored with month precision; schema dates require a complete ISO date.
+  const toIsoDate = (value: string) => (/^\d{4}-\d{2}$/.test(value) ? `${value}-01` : value)
+  const pageUrl = new URL(`/projects/${encodeURIComponent(post.slug)}`, siteMetadata.siteUrl).href
+  const projectUrl = `${pageUrl}#project`
+  const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "CreativeWork",
-    name: frontmatter.title,
-    description: frontmatter.description,
-    inLanguage: isPersian ? "fa-IR" : "en",
-    url: `${siteMetadata.siteUrl}/projects/${post.slug}`,
-    dateCreated: frontmatter.startDate,
-    // "Present" is not a valid date
-    ...(frontmatter.endDate !== "Present" && { dateModified: frontmatter.endDate }),
-    ...(frontmatter.techStack &&
-      frontmatter.techStack.length > 0 && { keywords: frontmatter.techStack.join(", ") }),
-    ...(frontmatter.githubUrl && { codeRepository: frontmatter.githubUrl }),
-    author: {
-      "@type": "Person",
-      name: siteMetadata.author.name,
-      url: siteMetadata.siteUrl,
-    },
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pageUrl}#webpage`,
+        name: frontmatter.title,
+        url: pageUrl,
+        inLanguage: isPersian ? "fa-IR" : "en",
+        mainEntity: { "@id": projectUrl },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: isPersian ? "خانه" : "Home",
+            item: siteMetadata.siteUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: isPersian ? "پروژه‌ها" : "Projects",
+            item: new URL("/projects", siteMetadata.siteUrl).href,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: frontmatter.title,
+            item: pageUrl,
+          },
+        ],
+      },
+      {
+        "@type": "CreativeWork",
+        "@id": projectUrl,
+        name: frontmatter.title,
+        description: frontmatter.description,
+        image: new URL(frontmatter.image, siteMetadata.siteUrl).href,
+        inLanguage: isPersian ? "fa-IR" : "en",
+        url: pageUrl,
+        dateCreated: toIsoDate(frontmatter.startDate),
+        ...(frontmatter.techStack &&
+          frontmatter.techStack.length > 0 && { keywords: frontmatter.techStack.join(", ") }),
+        ...(frontmatter.githubUrl && { codeRepository: frontmatter.githubUrl }),
+        author: {
+          "@type": "Person",
+          name: siteMetadata.author.name,
+          url: siteMetadata.siteUrl,
+        },
+      },
+    ],
   }
 
   return (

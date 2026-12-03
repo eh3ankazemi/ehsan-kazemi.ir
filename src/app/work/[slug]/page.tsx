@@ -21,7 +21,6 @@ import { createArticleMetadata } from "@/lib/seo"
 import { pageParams, WorkItemFrontmatter } from "@/lib/types"
 import { calculateDuration } from "@/lib/utils"
 import { UrlCheckerProvider } from "@/providers/UrlCheckerProvider"
-import type { EmployeeRole, WithContext } from "schema-dts"
 
 /**
  * Generate static parameters for the work item pages to be pre-rendered.
@@ -48,11 +47,15 @@ export async function generateMetadata(props: { params: pageParams }): Promise<M
     }
   }
 
+  const detailedTitle = `${post.company} - ${post.title}`
+  const title =
+    `${detailedTitle} | ${siteMetadata.author.name}`.length <= 70 ? detailedTitle : post.title
+
   return createArticleMetadata({
     section: "work",
     slug: post.slug,
     isPersian: post.fa,
-    title: `${post.company} - ${post.title}`,
+    title,
     description: post.description,
     ...(post.end !== "Present" && { publishedTime: post.end }),
     tags: post.techStack,
@@ -119,15 +122,73 @@ export default async function WorkItemPage(props: { params: pageParams }) {
     },
   })
 
-  const jsonLd: WithContext<EmployeeRole> = {
+  // Frontmatter keeps month precision; map it to an ISO date so schema validators accept it.
+  const toIsoDate = (value: string) => (/^\d{4}-\d{2}$/.test(value) ? `${value}-01` : value)
+  const pageUrl = new URL(`/work/${encodeURIComponent(post.slug)}`, siteMetadata.siteUrl).href
+  const logoUrl = frontmatter.logoUrl
+    ? new URL(frontmatter.logoUrl, siteMetadata.siteUrl).href
+    : undefined
+  const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "EmployeeRole",
-    roleName: frontmatter.title,
-    name: frontmatter.company,
-    description: frontmatter.description,
-    startDate: frontmatter.start,
-    ...(frontmatter.end !== "Present" && { endDate: frontmatter.end }),
-    url: `${siteMetadata.siteUrl}/work/${post.slug}`,
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: `${frontmatter.title} - ${frontmatter.company}`,
+        description: frontmatter.description,
+        image: siteMetadata.ogImage
+          ? new URL(siteMetadata.ogImage, siteMetadata.siteUrl).href
+          : undefined,
+        mainEntityOfPage: pageUrl,
+        mainEntity: { "@id": `${pageUrl}#position` },
+        inLanguage: post.fa ? "fa" : "en",
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: post.fa ? "خانه" : "Home",
+            item: siteMetadata.siteUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: post.fa ? "سوابق کاری" : "Work Experience",
+            item: new URL("/work", siteMetadata.siteUrl).href,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: `${frontmatter.title} - ${frontmatter.company}`,
+            item: pageUrl,
+          },
+        ],
+      },
+      {
+        "@type": "EmployeeRole",
+        "@id": `${pageUrl}#position`,
+        roleName: frontmatter.title,
+        name: frontmatter.company,
+        description: frontmatter.description,
+        startDate: toIsoDate(frontmatter.start),
+        ...(frontmatter.end !== "Present" && { endDate: toIsoDate(frontmatter.end) }),
+        url: pageUrl,
+        employee: {
+          "@type": "Person",
+          name: siteMetadata.author.name,
+          url: siteMetadata.siteUrl,
+        },
+        worksFor: {
+          "@type": "Organization",
+          name: frontmatter.company,
+          ...(frontmatter.companyUrl && { url: frontmatter.companyUrl }),
+          ...(logoUrl && { logo: { "@type": "ImageObject", url: logoUrl } }),
+        },
+      },
+    ],
   }
 
   const endLabel = frontmatter.fa && frontmatter.end === "Present" ? "اکنون" : frontmatter.end

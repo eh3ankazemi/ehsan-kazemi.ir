@@ -44,7 +44,9 @@ export function createArticleMetadata({
   tags,
 }: ArticleMetadataInput): Metadata {
   const alternates = contentAlternates(section, slug, isPersian)
-  const pageTitle = `${title} | ${siteMetadata.author.name}`
+  const titleSuffix =
+    section === "projects" ? (isPersian ? "پروژه نرم‌افزاری" : "Software Project") : undefined
+  const pageTitle = [title, titleSuffix, siteMetadata.author.name].filter(Boolean).join(" | ")
 
   return {
     // The root layout already has `title.template = "%s | <author>"`. Passing a plain string
@@ -54,13 +56,14 @@ export function createArticleMetadata({
     description,
     alternates,
     openGraph: {
-      type: "article",
+      type: section === "work" || section === "projects" ? "website" : "article",
       title: pageTitle,
       description,
       url: alternates.canonical,
       siteName: siteMetadata.author.name,
       locale: isPersian ? "fa_IR" : "en_US",
       alternateLocale: isPersian ? ["en_US"] : ["fa_IR"],
+      images: [{ url: siteMetadata.ogImage ?? "/icons/android-chrome-512x512.png" }],
       authors: [siteMetadata.author.name],
       ...(publishedTime && { publishedTime }),
       ...(tags && tags.length > 0 && { tags }),

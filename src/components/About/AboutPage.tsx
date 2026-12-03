@@ -134,6 +134,9 @@ export default function AboutPage() {
           <p className="mt-6 text-lg leading-8 text-slate-600 dark:text-slate-300">
             {t.about.about}
           </p>
+          <p className="mt-4 text-base leading-8 text-slate-600 dark:text-slate-300">
+            {t.about.aboutMore}
+          </p>
 
           <motion.div
             variants={cardsContainer}
@@ -149,7 +152,7 @@ export default function AboutPage() {
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
               className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-slate-800/70"
             >
-              <FaCode className="mt-1 text-xl text-accent-500" />
+              <FaCode className="mt-1 text-xl text-accent-500 w-7" />
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white">{t.about.frontend}</h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400">{t.about.frontend_}</p>
@@ -163,7 +166,7 @@ export default function AboutPage() {
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
               className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-slate-800/70"
             >
-              <FaServer className="mt-1 text-xl text-accent-500" />
+              <FaServer className="mt-1 text-xl text-accent-500 w-7" />
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white">{t.about.backend}</h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400">{t.about.backend_}</p>
@@ -177,7 +180,7 @@ export default function AboutPage() {
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
               className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-slate-800/70"
             >
-              <FaBrain className="mt-1 text-xl text-accent-500" />
+              <FaBrain className="mt-1 text-xl text-accent-500 w-7" />
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white">
                   {t.about.artificial}
@@ -193,7 +196,7 @@ export default function AboutPage() {
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
               className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-slate-800/70"
             >
-              <FaBriefcase className="mt-1 text-xl text-accent-500" />
+              <FaBriefcase className="mt-1 text-xl text-accent-500 w-7" />
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white">
                   {t.about.freelancer}

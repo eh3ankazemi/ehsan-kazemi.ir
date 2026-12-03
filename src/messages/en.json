@@ -3,7 +3,10 @@
   "footer": "Ehsan Kazemi. All rights reserved.",
   "work": {
     "experience": "Work Experience",
-    "notFound": "The page you requested does not exist. Please return to the first page of work experience."
+    "notFound": "The page you requested does not exist. Please return to the first page of work experience.",
+    "detailsTitle": "Areas of Experience and Development Approach",
+    "detailsSkills": "The roles listed here include building user interfaces with React and Next.js, developing APIs and backend services with Node.js, and connecting applications to MongoDB. I also work with Python, PyTorch, and Scikit-learn on AI-related projects. Combined with TypeScript, these tools let me contribute across different parts of a web product, from implementing user-facing features to preparing the services and data behind them. Each role lists its technologies separately so their connection to its responsibilities is clear.",
+    "detailsApproach": "I start each collaboration by clarifying the user need and the scope of the problem, then break the work into small, reviewable steps. After implementation, I consider performance, debugging, responsive behavior, and the quality of connections between the interface, APIs, and databases. When maintaining an existing product, I also pay attention to readable code and future changes. The detail page for each role gives more context about its responsibilities and related projects."
   },
   "homeIntro": {
     "introParagraphs": [
@@ -35,15 +38,16 @@
     "hi": "Hi, I'm",
     "skill": "Skills",
     "aboutme": "About Me",
-    "freelancer": "Freelancer Developer",
-    "freelancer_": "Delivering custom applications.",
+    "freelancer": "Freelance Developer",
+    "freelancer_": "Building software solutions tailored to project needs.",
     "frontend": "Frontend",
-    "frontend_": "Building fast website React, Next.js & Astro.js",
+    "frontend_": "Developing fast, modern, and responsive user interfaces.",
     "backend": "Backend",
-    "backend_": "Building scalable APIs with Next.js & Express.js",
+    "backend_": "Designing and implementing APIs and backend services.",
     "artificial": "Artificial Intelligence",
-    "artificial_": "Machine Learning & LLMs",
-    "about": "I'm a Full Stack Web Developer passionate about creating modern, fast and user-friendly applications. I enjoy solving challenging problems, learning new technologies and building products that people love to use."
+    "artificial_": "Machine Learning & Large Language Models (LLMs).",
+    "about": "I'm a software developer and AI engineer based in Isfahan, Iran, focused on designing and building practical digital products. My goal is to create solutions that address real user needs and deliver simple, reliable experiences.",
+    "aboutMore": "I value performance, accessibility, user experience, and maintainability throughout the development process. I enjoy turning ideas into functional products, breaking complex problems into clear, manageable steps, and continuously learning to improve the quality of my work."
   },
   "post": {
     "other_posts": "Other posts that might interest you",

@@ -28,9 +28,9 @@ export default function ProjectsNotFound() {
       </span>
 
       <div className="relative">
-        <h1 className="mb-3 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+        <h2 className="mb-3 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
           {title}
-        </h1>
+        </h2>
         <p className="mx-auto mb-8 max-w-md leading-7 text-gray-600 dark:text-gray-400">
           {description}
         </p>

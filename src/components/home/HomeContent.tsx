@@ -37,7 +37,6 @@ export default function HomeContent({ blog, work, projects }: HomeContentProps) 
   const blogItemsLangToShow = blog.filter(item => item.fa === t.isRTL)
 
   const Arrow = t.isRTL ? FaArrowLeft : FaArrowRight
-  const availabilityLabel = t.isRTL ? "آماده‌ی همکاری پروژه‌ای" : "Available for freelance work"
 
   return (
     <MotionConfig reducedMotion="user">
@@ -56,7 +55,7 @@ export default function HomeContent({ blog, work, projects }: HomeContentProps) 
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
-            {availabilityLabel}
+            Available for freelance work
           </div>
 
           {/* Persian needs normal letter-spacing and taller line-height than Latin display text */}
