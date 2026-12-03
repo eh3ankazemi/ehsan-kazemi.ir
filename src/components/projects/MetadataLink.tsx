@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { FaBook, FaClock, FaGithub, FaUsers, FaUserTie } from "react-icons/fa"
+import { FaAndroid, FaBook, FaClock, FaGithub, FaStore, FaUsers, FaUserTie } from "react-icons/fa"
 
 import { useTranslation } from "@/hooks/useTranslation"
 import { cn } from "@/lib/utils"
@@ -91,6 +91,30 @@ export function MetadataLink({
         >
           <FaBook className="h-3.5 w-3.5" aria-hidden />
           <span>{t.project.view}</span>
+        </Link>
+      )}
+
+      {frontmatter.cafebazaar && (
+        <Link
+          href={frontmatter.cafebazaar}
+          rel="noopener noreferrer"
+          target="_blank"
+          className={linkClass}
+        >
+          <FaStore className="h-3.5 w-3.5" aria-hidden />
+          <span>{t.project.viewCafeBazaar}</span>
+        </Link>
+      )}
+
+      {frontmatter.myket && (
+        <Link
+          href={frontmatter.myket}
+          rel="noopener noreferrer"
+          target="_blank"
+          className={linkClass}
+        >
+          <FaAndroid className="h-3.5 w-3.5" aria-hidden />
+          <span>{t.project.viewMyket}</span>
         </Link>
       )}
     </div>

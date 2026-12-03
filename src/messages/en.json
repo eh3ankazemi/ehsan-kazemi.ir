@@ -57,6 +57,8 @@
     "role": "Role:",
     "viewgit": "View on GitHub",
     "view": "View Live",
+    "viewCafeBazaar": "View on Cafe Bazaar",
+    "viewMyket": "View on Myket",
     "team": "Team Size:"
   },
   "filter": {
