@@ -36,8 +36,9 @@ export default function DevIcon({ name, text, className, iconClassName }: DevIco
       src={`/dev/${name}.svg`}
       // When text is shown next to the icon, the icon is decorative.
       alt={text ? "" : `${name} icon`}
-      width={24}
-      height={24}
+      width={18}
+      height={18}
+      style={{ width: 18, height: "auto" }}
       className={iconClasses}
       onError={() => setFailedName(name)}
     />
