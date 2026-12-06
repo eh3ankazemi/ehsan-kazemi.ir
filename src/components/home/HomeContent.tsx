@@ -24,8 +24,12 @@ interface HomeContentProps {
 
 const SKILLS = ["Backend", "Frontend", "Android", "Deep Learning", "ML"]
 
+/** Visitor counter image. Change the `theme` query param to switch its look. */
+const VISITOR_COUNTER_URL =
+  "https://count.getloli.com/@ehsan?theme=rule34&padding=5&offset=0&align=center&scale=1.0&pixelated=1&darkmode=auto"
+
 /**
- * Home page: hero, quick facts, and previews of work, projects and blog posts.
+ * Home page: hero, quick facts, previews of work, projects and blog posts, and a visitor counter.
  * @param blog - Blog posts for the blog preview.
  * @param work - Work experience items for the work preview.
  * @param projects - Projects for the projects preview.
@@ -136,6 +140,18 @@ export default function HomeContent({ blog, work, projects }: HomeContentProps) 
         <WorkPreview work={workItemsLangToShow} />
         <ProjectsPreview projects={projectsItemsLangToShow} />
         <BlogPreview blog={blogItemsLangToShow} />
+
+        {/* Visitor counter (plain <img>: it is a remote SVG that increments on each load) */}
+        <div className="mt-16 flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={VISITOR_COUNTER_URL}
+            alt="Visitor counter"
+            loading="lazy"
+            decoding="async"
+            className="h-auto max-w-full"
+          />
+        </div>
       </section>
     </MotionConfig>
   )
